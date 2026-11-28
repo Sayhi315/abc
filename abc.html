@@ -1,0 +1,2816 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Oxford TopicVocab 單字學習曲線</title>
+
+  <!-- Google Fonts: Inter + Noto Sans TC -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Custom Oxford Theme Tokens -->
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            oxford: {
+              DEFAULT: '#C8102E',
+              dark: '#9E0B23',
+              light: '#FDF2F4',
+              soft: '#FCE7EA'
+            },
+            ivory: {
+              DEFAULT: '#FAF7F0',
+              deep: '#F1ECE1',
+              border: '#E5DDD0'
+            },
+            ink: {
+              DEFAULT: '#1E293B',
+              muted: '#64748B',
+              subtle: '#94A3B8'
+            }
+          },
+          fontFamily: {
+            sans: ['Inter', 'Noto Sans TC', '-apple-system', 'BlinkMacSystemFont', 'sans-serif']
+          },
+          boxShadow: {
+            card: '0 2px 10px -2px rgba(30, 41, 59, 0.06), 0 1px 3px rgba(30, 41, 59, 0.04)',
+            nav: '0 -3px 16px rgba(15, 23, 42, 0.07)'
+          }
+        }
+      }
+    };
+  </script>
+</head>
+<body class="bg-[#E9E4D9] text-ink font-sans antialiased selection:bg-oxford/15 selection:text-oxford overflow-x-hidden">
+
+  <!-- ==================== MOBILE-FIRST APP SHELL ==================== -->
+  <div id="app-shell" class="max-w-[480px] mx-auto min-h-screen bg-ivory shadow-2xl relative flex flex-col">
+
+    <!-- ==================== PERSISTENT TOP HEADER ==================== -->
+    <header class="sticky top-0 z-30 bg-oxford text-white shadow-md">
+      <div class="px-3.5 py-2.5 flex items-center justify-between gap-2">
+        <!-- Brand & Total Words Badge -->
+        <div class="flex items-center gap-2 min-w-0">
+          <div class="w-8 h-8 rounded-xl bg-white/15 border border-white/25 flex items-center justify-center shrink-0">
+            <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+            </svg>
+          </div>
+          <div class="min-w-0">
+            <div class="flex items-center gap-1.5">
+              <h1 class="text-[14px] font-extrabold leading-tight tracking-tight truncate">Oxford TopicVocab</h1>
+              <span id="header-total-badge" class="px-1.5 py-0.5 rounded-full bg-white text-oxford text-[10px] font-extrabold shrink-0">144 字</span>
+            </div>
+            <p class="text-[10px] text-white/80 leading-tight truncate">18大牛津主題・AI 無限擴充・學習曲線</p>
+          </div>
+        </div>
+
+        <!-- US/UK Accent Toggle & Speed Toggle -->
+        <div class="flex items-center gap-1 shrink-0">
+          <button onclick="toggleAccent()" aria-label="切換美音或英音"
+            class="h-8 px-2.5 rounded-full bg-white/15 hover:bg-white/25 active:scale-95 border border-white/25 text-[11px] font-bold transition">
+            <span id="accent-label">US 美音</span>
+          </button>
+          <button onclick="toggleRate()" aria-label="切換朗讀語速"
+            class="h-8 px-2 rounded-full bg-white/15 hover:bg-white/25 active:scale-95 border border-white/25 text-[11px] font-bold transition">
+            <span id="rate-label">1.0x</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Active Speech Indicator Bar -->
+      <div id="speaking-bar" class="hidden bg-oxford-dark px-3.5 py-1 text-[11px] text-white/95 flex items-center justify-between gap-2">
+        <span class="flex items-center gap-1.5 truncate">
+          <span class="inline-block w-2 h-2 rounded-full bg-emerald-400 animate-ping shrink-0"></span>
+          <span id="speaking-text" class="truncate">朗讀中...</span>
+        </span>
+        <button onclick="stopSpeaking()" class="underline text-white/85 hover:text-white shrink-0 font-semibold">停止</button>
+      </div>
+    </header>
+
+    <!-- ==================== MAIN SCROLLABLE VIEWPORT ==================== -->
+    <main id="main-content" class="flex-1 px-3.5 pt-3.5 pb-24">
+      <!-- Dynamic tab content rendered here -->
+    </main>
+
+    <!-- ==================== FIXED 5-TAB BOTTOM NAVIGATION ==================== -->
+    <nav class="fixed bottom-0 left-0 right-0 max-w-[480px] mx-auto bg-white/95 backdrop-blur-md border-t border-ivory-border shadow-nav z-30">
+      <div class="grid grid-cols-5 px-1 py-1.5">
+        <button onclick="switchTab('topics')" data-tab="topics"
+          class="nav-btn min-h-[48px] flex flex-col items-center justify-center gap-0.5 rounded-xl text-ink-muted transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" />
+          </svg>
+          <span class="text-[11px] font-semibold">主題</span>
+        </button>
+
+        <button onclick="switchTab('review')" data-tab="review"
+          class="nav-btn relative min-h-[48px] flex flex-col items-center justify-center gap-0.5 rounded-xl text-ink-muted transition">
+          <div class="relative">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
+            </svg>
+            <span id="nav-due-badge" class="hidden absolute -top-1.5 -right-2.5 min-w-[16px] h-4 px-1 rounded-full bg-amber-500 text-white text-[10px] font-bold flex items-center justify-center">0</span>
+          </div>
+          <span class="text-[11px] font-semibold">複習</span>
+        </button>
+
+        <button onclick="switchTab('quiz')" data-tab="quiz"
+          class="nav-btn min-h-[48px] flex flex-col items-center justify-center gap-0.5 rounded-xl text-ink-muted transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
+          </svg>
+          <span class="text-[11px] font-semibold">測驗</span>
+        </button>
+
+        <button onclick="switchTab('curve')" data-tab="curve"
+          class="nav-btn min-h-[48px] flex flex-col items-center justify-center gap-0.5 rounded-xl text-ink-muted transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M7 12l3-3 3 3 4-4M8 21l4-4 4 4M3 4h18M4 4h16v12a1 1 0 01-1 1H5a1 1 0 01-1-1V4z" />
+          </svg>
+          <span class="text-[11px] font-semibold">曲線</span>
+        </button>
+
+        <button onclick="switchTab('expand')" data-tab="expand"
+          class="nav-btn min-h-[48px] flex flex-col items-center justify-center gap-0.5 rounded-xl text-ink-muted transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z" />
+          </svg>
+          <span class="text-[11px] font-semibold">擴充/管理</span>
+        </button>
+      </div>
+    </nav>
+
+    <!-- ==================== CUSTOM CONFIRMATION MODAL (NO alert/confirm) ==================== -->
+    <div id="confirm-modal" class="hidden fixed inset-0 bg-slate-900/50 backdrop-blur-[2px] z-50 flex items-center justify-center p-4">
+      <div class="w-full max-w-[360px] bg-white rounded-2xl p-5 shadow-2xl border border-ivory-border">
+        <h3 id="confirm-title" class="text-base font-bold text-ink mb-2">確認操作</h3>
+        <p id="confirm-desc" class="text-sm text-ink-muted mb-5 leading-relaxed"></p>
+        <div class="flex items-center justify-end gap-2">
+          <button onclick="closeConfirmModal()" class="min-h-[42px] px-4 rounded-xl bg-ivory-deep text-ink text-sm font-semibold hover:bg-ivory-border transition">取消</button>
+          <button id="confirm-ok-btn" class="min-h-[42px] px-4 rounded-xl bg-oxford text-white text-sm font-semibold hover:bg-oxford-dark transition">確認</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== TOAST NOTIFICATION CONTAINER ==================== -->
+    <div id="toast-container" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 pointer-events-none w-[92%] max-w-[430px] flex flex-col items-center gap-2"></div>
+
+  </div>
+
+  <!-- ==================== APPLICATION LOGIC ==================== -->
+  <script>
+    /***************************************************************************
+     * 1. OFFICIAL 18 OXFORD TOPIC WORDS CATEGORIES & SUB-TOPICS
+     ***************************************************************************/
+    const TOPICS_META = [
+      { key: 'Animals', zh: '動物世界', icon: '🐾', subs: ['Pets', 'Wildlife', 'Farm & Birds', 'Insects & Marine'] },
+      { key: 'Appearance', zh: '外貌儀態', icon: '✨', subs: ['Face & Hair', 'Build & Clothes', 'Describing Looks'] },
+      { key: 'Communication', zh: '溝通表達', icon: '💬', subs: ['Speaking & Conversation', 'Media & News', 'Languages', 'Gestures'] },
+      { key: 'Culture', zh: '文化與傳統', icon: '🏛️', subs: ['Art & Literature', 'Film & Theatre', 'Music', 'Traditions & Heritage'] },
+      { key: 'Food and drink', zh: '飲食文化', icon: '🍽️', subs: ['Cooking & Preparation', 'Taste & Texture', 'Dining Out', 'Ingredients & Nutrition'] },
+      { key: 'Functions', zh: '語言功能與互動', icon: '🤝', subs: ['Agreeing & Disagreeing', 'Requesting & Offering', 'Explaining & Advising', 'Cause & Effect'] },
+      { key: 'Health', zh: '健康與醫療', icon: '🩺', subs: ['Symptoms & Illness', 'Medical Treatment', 'Fitness & Wellbeing', 'Mental Health'] },
+      { key: 'Homes and buildings', zh: '居家與建築', icon: '🏠', subs: ['Rooms & Furniture', 'Architecture', 'Housework & Repairs', 'Housing'] },
+      { key: 'Leisure', zh: '休閒娛樂', icon: '🎬', subs: ['Hobbies & Crafts', 'Entertainment', 'Holidays & Free Time', 'Socializing'] },
+      { key: 'Notions', zh: '抽象概念', icon: '💡', subs: ['Quantity & Degree', 'Change & Development', 'Similarity & Difference', 'Possibility & Certainty'] },
+      { key: 'People', zh: '人物性格與關係', icon: '👥', subs: ['Personality & Character', 'Relationships', 'Life Stages', 'Feelings & Emotions'] },
+      { key: 'Politics and society', zh: '政治與社會', icon: '⚖️', subs: ['Government & Elections', 'Law & Crime', 'Social Issues', 'Economy'] },
+      { key: 'Science and technology', zh: '科學與科技', icon: '🔬', subs: ['Computing & AI', 'Research & Experiments', 'Engineering & Devices', 'Space'] },
+      { key: 'Sport', zh: '運動與競技', icon: '🏃', subs: ['Running & Athletics', 'Team & Ball Sports', 'Training & Fitness', 'Competitions & Rules'] },
+      { key: 'The natural world', zh: '自然環境', icon: '🌿', subs: ['Weather & Climate', 'Landscape & Geography', 'Plants & Environment', 'Ecology'] },
+      { key: 'Time and space', zh: '時間與空間', icon: '⏳', subs: ['Duration & Frequency', 'Past/Present/Future', 'Position & Direction', 'Movement'] },
+      { key: 'Travel', zh: '旅遊探索', icon: '✈️', subs: ['Transport & Airports', 'Accommodation', 'Sightseeing', 'Problems & Planning'] },
+      { key: 'Work and business', zh: '職場與商業', icon: '💼', subs: ['Jobs & Careers', 'Office & Management', 'Finance & Marketing', 'Projects & Skills'] }
+    ];
+
+    /***************************************************************************
+     * 2. COMPACT STARTER DATABASE — 144 HIGH-VALUE OXFORD WORDS (8 PER TOPIC)
+     * Format: [word, pos, level, ipa, zh, subtopic, [[cEn,cZh]x3], [[eEn,eZh]x2]]
+     ***************************************************************************/
+    const COMPACT_STARTER_DB = {
+      'Animals': [
+        ['species','n.','B2','/ˈspiːʃiːz/','物種；種類','Wildlife',[['endangered species','瀕危物種'],['native species','原生物種'],['rare species','稀有物種']],[['Scientists discovered a new species of frog in the rainforest.','科學家在雨林中發現了一種新的青蛙物種。'],['Climate change threatens thousands of marine species.','氣候變遷威脅著數以千計的海洋物種。']]],
+        ['habitat','n.','B2','/ˈhæbɪtæt/','棲息地；自然環境','Wildlife',[['natural habitat','自然棲息地'],['habitat loss','棲息地喪失'],['destroy a habitat','破壞棲息地']],[['Deforestation causes severe habitat loss for wild orangutans.','砍伐森林對野生紅毛猩猩造成嚴重的棲息地喪失。'],['It is thrilling to observe sea turtles in their natural habitat.','在自然棲息地觀察海龜令人十分感動。']]],
+        ['predator','n.','B2','/ˈpredətər/','掠食者；捕食動物','Wildlife',[['natural predator','天敵'],['apex predator','頂級掠食者'],['escape predators','躲避掠食者']],[['Sharks act as apex predators that keep ocean ecosystems balanced.','鯊魚作為頂級掠食者維持著海洋生態的平衡。'],['Small birds use camouflage to hide from predators.','小型鳥類利用偽裝來躲避掠食者。']]],
+        ['domestic','adj.','B2','/dəˈmestɪk/','馴養的；家養的','Pets',[['domestic animals','家畜／馴養動物'],['domestic cats','家貓'],['domestic pets','家庭寵物']],[['Dogs were among the earliest domestic animals kept by humans.','狗是人類最早馴養的動物之一。'],['Unlike wild felines, domestic cats thrive comfortably indoors.','不同於野生貓科動物，家貓在室內生活得非常自在。']]],
+        ['veterinarian','n.','B2','/ˌvetərɪˈneəriən/','獸醫','Pets',[['consult a veterinarian','諮詢獸醫'],['local veterinarian','當地獸醫'],['veterinarian clinic','獸醫診所']],[['We took our puppy to the veterinarian for its annual vaccinations.','我們帶小狗去獸醫那裡打年度疫苗。'],['A good veterinarian explains every treatment option clearly.','好獸醫會清楚說明每一種治療方案。']]],
+        ['livestock','n.','B2','/ˈlaɪvstɒk/','牲畜；家畜','Farm & Birds',[['raise livestock','飼養牲畜'],['livestock farming','畜牧業'],['feed the livestock','餵養牲畜']],[['Many rural families rely on raising livestock for their livelihood.','許多農村家庭仰賴飼養牲畜維生。'],['Severe droughts can quickly threaten both crops and livestock.','嚴重乾旱會迅速威脅農作物與牲畜。']]],
+        ['migrate','v.','B2','/maɪˈɡreɪt/','遷徙；移棲','Farm & Birds',[['migrate south','向南遷徙'],['seasonal migration','季節性遷徙'],['birds migrate','鳥類遷徙']],[['Thousands of black-faced spoonbills migrate to Taiwan each winter.','每年冬天有數千隻黑面琵鷺遷徙來台過冬。'],['Gray whales migrate thousands of kilometers along the coast.','灰鯨會沿著海岸線遷徙數千公里。']]],
+        ['coral','n.','B1','/ˈkɒrəl/','珊瑚','Insects & Marine',[['coral reef','珊瑚礁'],['coral bleaching','珊瑚白化'],['protect coral','保護珊瑚']],[['Warming oceans have caused widespread coral bleaching around the globe.','海水暖化已導致全球大規模的珊瑚白化。'],['Snorkeling over a vibrant coral reef is an unforgettable experience.','在生機勃勃的珊瑚礁上方浮潛是難忘的體驗。']]]
+      ],
+      'Appearance': [
+        ['complexion','n.','B2','/kəmˈplekʃn/','膚色；氣色','Face & Hair',[['healthy complexion','健康氣色'],['fair complexion','白皙膚色'],['clear complexion','乾淨膚質']],[['Drinking plenty of water and sleeping well gave her a healthy complexion.','多喝水加上充足睡眠讓她擁有健康的氣色。'],['He has a fair complexion and wears sunscreen every day.','他膚色偏白，每天都會擦防曬乳。']]],
+        ['wrinkle','n.','B2','/ˈrɪŋkl/','皺紋；褶皺','Face & Hair',[['fine wrinkles','細紋'],['reduce wrinkles','減少皺紋'],['wrinkles around the eyes','眼周皺紋']],[['She had warm smile wrinkles around her eyes.','她眼周有著親切的笑紋。'],['Daily sun protection helps prevent early wrinkles.','日常防曬有助於預防提早長出皺紋。']]],
+        ['slender','adj.','B2','/ˈslendər/','苗條的；纖細的','Build & Clothes',[['slender figure','苗條身材'],['slender fingers','纖細手指'],['tall and slender','高挑纖瘦']],[['The ballet dancer had a tall and slender figure.','那位芭蕾舞者有著高挑苗條的身材。'],['Her slender fingers glided smoothly across the piano keys.','她纖細的手指在鋼琴鍵上流暢滑動。']]],
+        ['scruffy','adj.','B2','/ˈskrʌfi/','邋遢的；不修邊幅的','Build & Clothes',[['look scruffy','看起來邋遢'],['scruffy clothes','凌亂舊衣'],['scruffy beard','雜亂鬍子']],[['Do not wear anything too scruffy to the client meeting tomorrow.','明天見客戶千萬別穿得太邋遢。'],['He showed up for brunch in scruffy jeans and old sneakers.','他穿著破舊牛仔褲和舊球鞋來吃早午餐。']]],
+        ['tailored','adj.','B2','/ˈteɪlərd/','合身剪裁的；量身訂做的','Build & Clothes',[['tailored suit','剪裁合身的西裝'],['tailored jacket','合身外套'],['neatly tailored','俐落剪裁']],[['A neatly tailored jacket can instantly elevate a simple outfit.','一件剪裁俐落的外套能瞬間提升簡單穿搭的質感。'],['He wore a dark tailored suit to his sister’s wedding.','他穿著深色合身西裝參加妹妹的婚禮。']]],
+        ['striking','adj.','B2','/ˈstraɪkɪŋ/','引人注目的；出眾的','Describing Looks',[['striking features','深邃五官'],['striking resemblance','驚人相似'],['striking appearance','搶眼外表']],[['She has striking features, especially her expressive dark eyes.','她的五官十分出眾，尤其是那雙有神的深色雙眸。'],['There is a striking resemblance between the twins.','這對雙胞胎長得驚人地相似。']]],
+        ['posture','n.','B2','/ˈpɒstʃər/','姿勢；體態','Describing Looks',[['good posture','端正姿勢'],['poor posture','不良姿勢'],['improve posture','改善體態']],[['Sitting at a desk all day often leads to poor posture.','整天坐在書桌前常會導致姿勢不良。'],['Pilates helped him strengthen his core and improve his posture.','皮拉提斯幫他強化核心並改善了體態。']]],
+        ['groomed','adj.','B2','/ɡruːmd/','整潔打理過的','Describing Looks',[['well-groomed appearance','儀容整潔'],['neatly groomed','打理得宜'],['groomed beard','修剪整齊的鬍鬚']],[['Maintaining a well-groomed appearance makes a strong first impression.','保持儀容整潔能留下深刻的好印象。'],['He arrived with a neatly groomed beard and polished shoes.','他帶著修剪整齊的鬍鬚和擦亮的皮鞋抵達。']]]
+      ],
+      'Communication': [
+        ['articulate','v.','B2','/ɑːrˈtɪkjuleɪt/','清楚表達；闡述','Speaking & Conversation',[['articulate clearly','清楚表達'],['articulate a vision','闡述願景'],['struggle to articulate','難以言喻']],[['She articulated her proposal clearly during the board meeting.','她在董事會中清楚闡述了自己的提案。'],['It can be hard to articulate complex feelings in another language.','用外語準確表達複雜情緒有時並不容易。']]],
+        ['convey','v.','B2','/kənˈveɪ/','傳達；傳遞（訊息或情感）','Speaking & Conversation',[['convey a message','傳達訊息'],['convey emotions','傳達情感'],['convey information','傳遞資訊']],[['A clean chart can convey complex information faster than a paragraph.','清晰的圖表能比一段文字更快傳遞複雜資訊。'],['Words alone cannot convey how thankful I am for your help.','光靠言語無法完全表達我對你幫忙的感謝。']]],
+        ['clarify','v.','B2','/ˈklærəfaɪ/','澄清；進一步說明','Speaking & Conversation',[['clarify a point','澄清論點'],['clarify a misunderstanding','化解誤會'],['clarify the details','確認細節']],[['Could you clarify the delivery timeline before we finalize the order?','下單前你能再確認一下交貨時程的細節嗎？'],['He called right away to clarify a misunderstanding from his email.','他立刻打電話澄清郵件引起的誤會。']]],
+        ['headline','n.','B1','/ˈhedlaɪn/','新聞標題；頭條','Media & News',[['make headlines','登上頭條'],['front-page headline','頭版標題'],['catchy headline','吸睛標題']],[['The medical breakthrough made headlines around the world.','這項醫學突破登上了世界各地的新聞頭條。'],['Do not judge a news story solely by its catchy headline.','別光憑吸睛的標題就評斷一則新聞報導。']]],
+        ['broadcast','v.','B2','/ˈbrɔːdkɑːst/','播報；廣播；轉播','Media & News',[['broadcast live','現場直播'],['broadcast news','播報新聞'],['widely broadcast','廣泛播送']],[['The championship final will be broadcast live in forty countries.','冠軍決賽將在四十個國家進行現場直播。'],['Public radio stations broadcast emergency weather alerts immediately.','公共廣播電台會即時播報緊急天氣警報。']]],
+        ['fluent','adj.','B1','/ˈfluːənt/','流利的；流暢的','Languages',[['fluent in English','英文流利'],['become fluent','變得流利'],['fluent speaker','流利的講者']],[['Practicing speaking every day helped her become fluent in English.','每天練習口說讓她的英文變得十分流利。'],['He is fluent in Mandarin, Japanese, and Spanish.','他精通中文、日文和西班牙文。']]],
+        ['bilingual','adj.','B2','/baɪˈlɪŋɡwəl/','雙語的','Languages',[['bilingual education','雙語教育'],['bilingual dictionary','雙語詞典'],['grow up bilingual','在雙語環境長大']],[['Children who grow up bilingual often adapt quickly to new sounds.','在雙語環境長大的孩子通常對新語音適應很快。'],['The museum provides bilingual signs for international visitors.','這座博物館為國際旅客提供雙語標示。']]],
+        ['gesture','n.','B2','/ˈdʒestʃər/','手勢；姿態；善意舉動','Gestures',[['hand gesture','手勢'],['friendly gesture','友善舉動'],['make a gesture','做出手勢']],[['Certain hand gestures carry different meanings across cultures.','某些手勢在不同文化中帶有不同含義。'],['Bringing fruit to the new neighbors was a warm, friendly gesture.','帶水果給新鄰居是一個溫暖友善的舉動。']]]
+      ],
+      'Culture': [
+        ['heritage','n.','B2','/ˈherɪtɪdʒ/','文化遺產；傳統','Traditions & Heritage',[['cultural heritage','文化遺產'],['preserve heritage','保存遺產'],['World Heritage Site','世界遺產地']],[['Local residents work hard to preserve their cultural heritage.','當地居民努力保存他們的文化遺產。'],['The ancient fortress was named a UNESCO World Heritage Site.','這座古老堡壘被列為聯合國世界遺產。']]],
+        ['ritual','n.','B2','/ˈrɪtʃuəl/','儀式；日常慣例','Traditions & Heritage',[['traditional ritual','傳統儀式'],['daily ritual','日常儀式感'],['perform a ritual','舉行儀式']],[['Brewing hand-poured coffee each morning is my favorite daily ritual.','每天早上沖手沖咖啡是我最愛的日常儀式。'],['The harvest festival opens with a centuries-old traditional ritual.','豐年祭以流傳數百年的傳統儀式揭開序幕。']]],
+        ['stereotype','n.','B2','/ˈsteriətaɪp/','刻板印象','Traditions & Heritage',[['cultural stereotype','文化刻板印象'],['break a stereotype','打破刻板印象'],['reinforce a stereotype','強化刻板印象']],[['Living abroad is one of the best ways to break cultural stereotypes.','在國外生活是打破文化刻板印象的最佳方式之一。'],['Modern cinema works hard not to reinforce outdated stereotypes.','現代電影正努力避免強化過時的刻板印象。']]],
+        ['contemporary','adj.','B2','/kənˈtempəreri/','當代的；現代的','Art & Literature',[['contemporary art','當代藝術'],['contemporary literature','當代文學'],['contemporary design','當代設計']],[['We spent Sunday afternoon at the contemporary art exhibition.','我們週日下午去逛了當代藝術展。'],['Her essays explore the quiet pressures of contemporary life.','她的散文探討了當代生活中的無形壓力。']]],
+        ['masterpiece','n.','B2','/ˈmɑːstərpiːs/','傑作；代表作','Art & Literature',[['literary masterpiece','文學鉅作'],['true masterpiece','真正的傑作'],['architectural masterpiece','建築傑作']],[['Critics praised the director’s latest film as a true masterpiece.','影評人盛讚這位導演的新作是真正的傑作。'],['The gallery’s centerpiece is a Renaissance painting masterpiece.','美術館的鎮館之寶是一幅文藝復興時期的繪畫傑作。']]],
+        ['rehearsal','n.','B2','/rɪˈhɜːrsl/','排練；彩排','Film & Theatre',[['dress rehearsal','帶妝總彩排'],['in rehearsal','排練中'],['band rehearsal','樂團排練']],[['The actors stayed late for a full dress rehearsal before opening night.','首演前夕，演員們留下來進行完整帶妝彩排。'],['Every line improved after two weeks of intensive rehearsal.','經過兩週密集排練，每句台詞都表現得更到位。']]],
+        ['soundtrack','n.','B1','/ˈsaʊndtræk/','電影配樂；原聲帶','Film & Theatre',[['original soundtrack','原創配樂'],['memorable soundtrack','令人難忘的配樂'],['listen to the soundtrack','聽原聲帶']],[['The film’s emotional soundtrack stayed in my head for days.','這部電影動人的配樂在我腦海裡盤旋了好幾天。'],['I love playing instrumental soundtracks while studying.','我很喜歡讀書時播放純音樂原聲帶。']]],
+        ['melody','n.','B2','/ˈmelədi/','旋律；曲調','Music',[['catchy melody','朗朗上口的旋律'],['gentle melody','輕柔旋律'],['hum a melody','哼著旋律']],[['The song has such a catchy melody that everyone hums it.','這首歌的旋律太洗腦了，每個人都會哼。'],['A gentle piano melody filled the quiet café.','輕柔的鋼琴旋律迴盪在安靜的咖啡館裡。']]]
+      ],
+      'Food and drink': [
+        ['marinate','v.','B2','/ˈmærɪneɪt/','醃漬；浸泡入味','Cooking & Preparation',[['marinate overnight','醃漬過夜'],['marinate the chicken','醃雞肉'],['marinate in soy sauce','用醬油醃漬']],[['Marinate the chicken in garlic and ginger for at least an hour.','將雞肉用蒜頭和薑醃漬至少一小時。'],['The tofu tastes much richer if you marinate it overnight.','如果把豆腐醃漬過夜，味道會濃郁許多。']]],
+        ['simmer','v.','B2','/ˈsɪmər/','小火慢燉；煨煮','Cooking & Preparation',[['simmer gently','小火慢煨'],['bring to a simmer','煮至微滾'],['simmer for an hour','慢燉一小時']],[['Let the beef stew simmer gently for two hours until tender.','讓燉牛肉小火慢燉兩小時直到軟嫩。'],['Lower the heat and bring the broth to a gentle simmer.','轉小火，讓高湯保持微微滾動。']]],
+        ['savory','adj.','B2','/ˈseɪvəri/','鹹香的；開胃可口的','Taste & Texture',[['savory dish','鹹食料理'],['savory snack','鹹味點心'],['rich savory flavor','濃郁鹹香']],[['I prefer savory snacks like roasted nuts over sweet desserts.','比起甜點，我更喜歡烤堅果這類鹹味點心。'],['The mushroom broth had a deep, rich savory flavor.','香菇高湯有著濃郁醇厚的鹹香風味。']]],
+        ['crispy','adj.','B1','/ˈkrɪspi/','酥脆的；香脆的','Taste & Texture',[['crispy texture','酥脆口感'],['golden and crispy','金黃酥脆'],['crispy skin','酥脆外皮']],[['Air-frying the potatoes makes them golden and crispy outside.','用氣炸鍋料理馬鈴薯能讓外表金黃酥脆。'],['The roast duck is famous for its paper-thin crispy skin.','這道烤鴨以薄如紙片的酥脆鴨皮聞名。']]],
+        ['bland','adj.','B2','/blænd/','清淡無味的；平淡的','Taste & Texture',[['taste bland','吃起來沒味道'],['bland diet','清淡飲食'],['bland soup','無味的湯']],[['The soup tasted bland until we added fresh herbs and pepper.','這碗湯原本喝起來很平淡，直到我們加了香草和胡椒。'],['The doctor recommended a bland diet while his stomach recovered.','醫生建議他在腸胃恢復期間吃清淡飲食。']]],
+        ['appetite','n.','B2','/ˈæpɪtaɪt/','食慾；胃口','Dining Out',[['work up an appetite','運動後胃口大開'],['lose your appetite','失去食慾'],['healthy appetite','好胃口']],[['Hiking for four hours really helped us work up an appetite.','爬山四小時真的讓我們胃口大開。'],['Humid summer afternoons sometimes make me lose my appetite.','悶熱的夏日午後有時會讓我沒胃口。']]],
+        ['reservation','n.','B1','/ˌrezərˈveɪʃn/','訂位；預約','Dining Out',[['make a reservation','訂位'],['cancel a reservation','取消訂位'],['dinner reservation','晚餐訂位']],[['We should make a reservation early for that popular ramen bar.','那間人氣拉麵店我們得提早訂位。'],['Please let the restaurant know if you need to cancel a reservation.','若需取消訂位，請提早通知餐廳。']]],
+        ['nutritious','adj.','B2','/njuˈtrɪʃəs/','營養豐富的','Ingredients & Nutrition',[['nutritious meal','營養的一餐'],['highly nutritious','極具營養'],['nutritious ingredients','營養食材']],[['Cooking a quick, nutritious meal at home saves both money and calories.','在家煮一頓快速營養的餐點既省錢又少熱量。'],['Salmon and spinach are highly nutritious everyday foods.','鮭魚與菠菜是營養價值極高的日常食材。']]]
+      ],
+      'Functions': [
+        ['compromise','v.','B2','/ˈkɒmprəmaɪz/','妥協；折衷；讓步','Agreeing & Disagreeing',[['reach a compromise','達成妥協'],['willing to compromise','願意讓步'],['compromise on quality','在品質上妥協']],[['Both teams were willing to compromise so the launch stayed on track.','雙方團隊都願意折衷，讓上市計畫如期進行。'],['We reduced shipping costs without compromising on quality.','我們降低了運費，同時沒有在品質上妥協。']]],
+        ['object','v.','B2','/əbˈdʒekt/','反對；提出異議','Agreeing & Disagreeing',[['strongly object to','強烈反對'],['object to the plan','反對該計畫'],['nobody objected','沒有人反對']],[['Local residents strongly objected to building a highway near the park.','當地居民強烈反對在公園旁興建高速公路。'],['Does anyone object to moving Friday’s meeting to 10 a.m.?','有人反對把週五的會議改到早上十點嗎？']]],
+        ['persuade','v.','B1','/pərˈsweɪd/','說服；勸說','Requesting & Offering',[['persuade someone to','說服某人去做'],['hard to persuade','難以說服'],['persuade the board','說服董事會']],[['She used solid data to persuade the manager to approve remote days.','她用紮實數據說服主管核准遠端工作日。'],['It took months to persuade my dad to try wireless earbuds.','我花了好幾個月才說服爸爸試用無線耳機。']]],
+        ['hesitate','v.','B2','/ˈhezɪteɪt/','猶豫；躊躇','Requesting & Offering',[['do not hesitate to','請儘管／不要猶豫'],['hesitate for a moment','猶豫片刻'],['hesitate before acting','行動前猶豫']],[['Please do not hesitate to reach out if you need extra practice materials.','如果你需要額外練習教材，請隨時聯繫我。'],['He hesitated for a moment before signing the overseas contract.','他在簽署海外合約前猶豫了一下。']]],
+        ['recommend','v.','B1','/ˌrekəˈmend/','推薦；建議','Explaining & Advising',[['highly recommend','強烈推薦'],['strongly recommend','極力建議'],['recommend a book','推薦一本書']],[['I highly recommend reviewing vocabulary right before going to sleep.','我強烈建議在睡前複習單字。'],['Could you recommend a quiet café near the station?','你能推薦一間車站附近安靜的咖啡廳嗎？']]],
+        ['elaborate','v.','B2','/ɪˈlæbəreɪt/','詳述；進一步說明','Explaining & Advising',[['elaborate on a point','詳述某論點'],['care to elaborate','願意詳說嗎'],['elaborate further','進一步闡述']],[['Could you elaborate on how your team solved the battery issue?','你能詳細說明你們團隊如何解決電池問題嗎？'],['She paused to elaborate further with a real-life example.','她停頓下來，舉了個真實案例進一步說明。']]],
+        ['trigger','v.','B2','/ˈtrɪɡər/','引發；觸發；導致','Cause & Effect',[['trigger a reaction','引發反應'],['trigger an allergy','誘發過敏'],['trigger a debate','引發討論']],[['Pollen in spring can trigger severe allergies for some people.','春天的花粉可能會誘發部分人的嚴重過敏。'],['The policy announcement quickly triggered a heated public debate.','這項政策公布後迅速引發了熱烈的公共討論。']]],
+        ['consequence','n.','B2','/ˈkɒnsɪkwəns/','後果；結果','Cause & Effect',[['face the consequences','承擔後果'],['serious consequence','嚴重後果'],['as a consequence','因此；結果']],[['Ignoring sleep deprivation can have serious consequences for focus.','忽視睡眠不足可能對專注力造成嚴重後果。'],['He skipped warm-ups and, as a consequence, pulled a muscle.','他跳過了暖身，結果拉傷了肌肉。']]]
+      ],
+      'Health': [
+        ['symptom','n.','B1','/ˈsɪmptəm/','症狀；徵兆','Symptoms & Illness',[['common symptom','常見症狀'],['relieve symptoms','緩解症狀'],['develop symptoms','出現症狀']],[['Fatigue and a dry cough are common symptoms of the seasonal flu.','疲勞與乾咳是季節性流感的常見症狀。'],['Warm honey tea can help relieve symptoms of a sore throat.','溫蜂蜜茶有助於緩解喉嚨痛的症狀。']]],
+        ['chronic','adj.','B2','/ˈkrɒnɪk/','慢性的；長期的','Symptoms & Illness',[['chronic pain','慢性疼痛'],['chronic disease','慢性病'],['chronic fatigue','長期疲勞']],[['Regular health screenings help catch chronic diseases early.','定期健康檢查有助於及早發現慢性病。'],['Stretching daily eased his chronic lower back pain.','每天伸展舒緩了他長期的下背痛。']]],
+        ['prescription','n.','B2','/prɪˈskrɪpʃn/','處方箋；處方藥','Medical Treatment',[['fill a prescription','領處方藥'],['write a prescription','開立處方'],['prescription medicine','處方藥']],[['The doctor wrote a prescription for antibiotic eye drops.','醫生開了抗生素眼藥水的處方箋。'],['You can fill your prescription at the pharmacy across the street.','你可以在對街的藥局領取處方藥。']]],
+        ['recovery','n.','B2','/rɪˈkʌvəri/','康復；復原','Medical Treatment',[['make a full recovery','完全康復'],['speedy recovery','早日康復'],['recovery period','恢復期']],[['With physical therapy, the runner made a full recovery in three months.','搭配物理治療，這位跑者在三個月內完全康復。'],['Everyone signed a card wishing our colleague a speedy recovery.','大家都簽了卡片祝同事早日康復。']]],
+        ['stamina','n.','B2','/ˈstæmɪnə/','體力；耐力','Fitness & Wellbeing',[['build up stamina','培養體力'],['physical stamina','身體耐力'],['boost stamina','提升耐力']],[['Swimming twice a week steadily helped me build up stamina.','每週游泳兩次穩步幫我提升了體力。'],['Running a half marathon requires both pacing and physical stamina.','跑半馬需要配速技巧與充沛體力。']]],
+        ['immune','adj.','B2','/ɪˈmjuːn/','免疫的；有抵抗力的','Fitness & Wellbeing',[['immune system','免疫系統'],['boost immune health','增強免疫力'],['immune response','免疫反應']],[['Balanced meals and quality sleep keep your immune system resilient.','均衡飲食與優質睡眠能讓免疫系統保持強健。'],['Vaccines train the body to build a fast immune response.','疫苗能訓練身體建立快速的免疫反應。']]],
+        ['burnout','n.','B2','/ˈbɜːrnaʊt/','職業倦怠；身心耗竭','Mental Health',[['prevent burnout','預防過勞倦怠'],['suffer from burnout','陷入身心耗竭'],['avoid burnout','避免倦怠']],[['Setting clear boundaries after work helps prevent burnout.','下班後劃清界線有助於預防職業倦怠。'],['Taking short breaks during intense projects lets you avoid burnout.','在緊繃專案中適時短休能避免身心耗竭。']]],
+        ['mindfulness','n.','B2','/ˈmaɪndfəlnəs/','正念；專注當下','Mental Health',[['practice mindfulness','練習正念'],['mindfulness meditation','正念冥想'],['daily mindfulness','日常正念練習']],[['Ten minutes of mindfulness meditation calms racing thoughts at night.','十分鐘的正念冥想能平靜夜晚紛亂的思緒。'],['Schools are introducing mindfulness exercises to lower exam anxiety.','學校正引入正念練習以減輕考試焦慮。']]]
+      ],
+      'Homes and buildings': [
+        ['spacious','adj.','B2','/ˈspeɪʃəs/','寬敞的；空間大的','Rooms & Furniture',[['spacious living room','寬敞客廳'],['bright and spacious','明亮寬敞'],['spacious layout','寬敞格局']],[['Large windows make the studio feel remarkably bright and spacious.','大片窗戶讓這間套房顯得格外明亮寬敞。'],['We chose the apartment because of its spacious living room.','我們選中這間公寓是因為客廳非常寬敞。']]],
+        ['cozy','adj.','B1','/ˈkəʊzi/','溫馨舒適的','Rooms & Furniture',[['warm and cozy','溫暖舒適'],['cozy corner','溫馨角落'],['cozy atmosphere','溫馨氛圍']],[['Soft lamps and rugs gave the reading nook a warm and cozy feel.','柔和檯燈與地毯讓閱讀角充滿溫暖舒適的氛圍。'],['Nothing beats staying in a cozy cabin on a rainy weekend.','下雨的週末沒有什麼比待在溫馨小木屋裡更棒了。']]],
+        ['architecture','n.','B1','/ˈɑːrkɪtektʃər/','建築風格；建築學','Architecture',[['modern architecture','現代建築'],['traditional architecture','傳統建築'],['stunning architecture','驚豔建築']],[['Kyoto seamlessly blends traditional architecture with sleek modern buildings.','京都將傳統建築與俐落現代建築完美融合。'],['Tourists gathered to admire the library’s stunning architecture.','遊客駐足欣賞這座圖書館令人驚豔的建築。']]],
+        ['facade','n.','C1','/fəˈsɑːd/','建築物正面；外牆','Architecture',[['historic facade','歷史外牆'],['glass facade','玻璃帷幕外牆'],['restore the facade','修復外牆']],[['Architects carefully restored the 1920s brick facade of the theater.','建築師細心修復了這座劇院 1920 年代的紅磚外牆。'],['The sunset reflected beautifully off the tower’s glass facade.','夕陽映照在大樓的玻璃外牆上美不勝收。']]],
+        ['renovate','v.','B2','/ˈrenəveɪt/','翻新；整修','Housework & Repairs',[['renovate an apartment','翻新公寓'],['newly renovated','全新翻修'],['renovate the kitchen','整修廚房']],[['They bought an older townhouse and decided to renovate the kitchen first.','他們買了老透天厝，決定先翻修廚房。'],['The newly renovated bookstore kept its original wooden beams.','全新翻修的書店保留了原本的木頭屋樑。']]],
+        ['appliance','n.','B2','/əˈplaɪəns/','家用電器；器具','Housework & Repairs',[['kitchen appliance','廚房家電'],['household appliance','家用電器'],['energy-efficient appliance','節能家電']],[['Switching to energy-efficient appliances noticeably reduced our power bill.','換成節能家電後，我們的電費明顯減少了。'],['A compact dishwasher is my most helpful household appliance.','迷你洗碗機是我最得力的家電幫手。']]],
+        ['mortgage','n.','B2','/ˈmɔːrɡɪdʒ/','房屋貸款；抵押貸款','Housing',[['pay off a mortgage','還清房貸'],['monthly mortgage','每月房貸'],['apply for a mortgage','申請房貸']],[['Comparing bank interest rates is essential before applying for a mortgage.','申請房貸前比較各家銀行利率非常重要。'],['They celebrated after finally paying off their 20-year mortgage.','他們終於還清二十年房貸後好好慶祝了一番。']]],
+        ['tenant','n.','B2','/ˈtenənt/','房客；承租人','Housing',[['reliable tenant','可靠房客'],['landlord and tenant','房東與房客'],['previous tenant','前任房客']],[['The landlord appreciated having a quiet, reliable tenant for five years.','房東很感謝這位安靜又可靠的房客住了五年。'],['The previous tenant left the apartment spotless before moving out.','前任房客搬走前把公寓打掃得一塵不染。']]]
+      ],
+      'Leisure': [
+        ['pastime','n.','B2','/ˈpɑːstaɪm/','消遣；休閒嗜好','Hobbies & Crafts',[['popular pastime','熱門消遣'],['favorite pastime','最愛嗜好'],['national pastime','國民休閒']],[['Urban gardening has become a popular pastime among young adults.','城市園藝已成為年輕族群間相當受歡迎的消遣。'],['Baking sourdough bread quickly turned into his favorite weekend pastime.','烘焙酸種麵包很快成了他週末最愛的嗜好。']]],
+        ['pottery','n.','B2','/ˈpɒtəri/','陶藝；陶器','Hobbies & Crafts',[['pottery class','陶藝課'],['make pottery','做陶藝'],['handmade pottery','手工陶器']],[['She signed up for a Saturday pottery class to relax her mind.','她報名了週六陶藝課來放鬆心情。'],['The night market stall sells beautiful handmade pottery mugs.','那個夜市攤位販售精美的手工陶藝馬克杯。']]],
+        ['binge-watch','v.','B2','/ˈbɪndʒ wɒtʃ/','一口氣追劇','Entertainment',[['binge-watch a series','狂追影集'],['binge-watch all weekend','整週末追劇'],['stay up to binge-watch','熬夜追劇']],[['We stayed home during the typhoon and binge-watched a mystery series.','颱風天我們待在家，一口氣追完整部懸疑影集。'],['I told myself not to stay up past midnight to binge-watch tonight.','我提醒自己今晚絕不能熬夜追劇超過午夜。']]],
+        ['venue','n.','B2','/ˈvenjuː/','場地；舉辦地點','Entertainment',[['concert venue','演唱會場地'],['outdoor venue','戶外場地'],['popular venue','熱門場館']],[['The riverside park is a popular outdoor venue for indie music festivals.','河濱公園是獨立音樂祭的熱門戶外場地。'],['Tickets sold out within minutes at the new concert venue.','這座新演唱會場館的門票幾分鐘內就秒殺。']]],
+        ['unwind','v.','B2','/ˌʌnˈwaɪnd/','放鬆；卸下壓力','Holidays & Free Time',[['unwind after work','下班後放鬆'],['help you unwind','助你放鬆'],['time to unwind','放鬆時光']],[['Listening to lo-fi beats while cooking helps me unwind after work.','邊煮飯邊聽輕音樂能幫我在下班後徹底放鬆。'],['A warm bath before bed is a simple way to unwind.','睡前泡個熱水澡是放鬆身心的好方法。']]],
+        ['getaway','n.','B2','/ˈɡetəweɪ/','短途度假；小旅行','Holidays & Free Time',[['weekend getaway','週末小旅行'],['relaxing getaway','放鬆之旅'],['beach getaway','海邊度假']],[['We planned a quick weekend getaway to a hot-spring town.','我們規劃了一趟溫泉小鎮的週末小旅行。'],['Everyone needs a relaxing getaway from screens now and then.','每個人偶爾都需要一場遠離螢幕的放鬆小旅行。']]],
+        ['mingle','v.','B2','/ˈmɪŋɡl/','社交交流；穿梭人群聊天','Socializing',[['mingle with guests','與賓客寒暄'],['mingle at a party','在派對交流'],['freely mingle','自在交際']],[['Refreshments were served so attendees could mingle before the talk.','主辦方準備了茶點，讓與會者在演講前自由交流。'],['He felt shy at first but soon began to mingle with the other guests.','他一開始有點害羞，但很快就和其他賓客打成一片。']]],
+        ['enthusiastic','adj.','B2','/ɪnˌθjuːziˈæstɪk/','熱衷的；充滿熱情的','Socializing',[['enthusiastic about','對…充滿熱情'],['enthusiastic response','熱烈迴響'],['enthusiastic crowd','熱情觀眾']],[['She is deeply enthusiastic about film photography and darkroom prints.','她對底片攝影與暗房沖洗充滿熱情。'],['The live band received an enthusiastic response from the crowd.','現場樂團獲得了觀眾極為熱烈的迴響。']]]
+      ],
+      'Notions': [
+        ['substantial','adj.','B2','/səbˈstænʃl/','相當大的；實質性的','Quantity & Degree',[['substantial amount','可觀數量'],['substantial progress','實質進展'],['substantial difference','顯著差異']],[['Studying fifteen minutes daily will produce substantial progress over a year.','每天讀書十五分鐘，一年下來會有實質性的巨大進步。'],['The park renovation required a substantial amount of funding.','公園翻新工程需要相當可觀的資金。']]],
+        ['scarce','adj.','B2','/skeərs/','稀缺的；不足的','Quantity & Degree',[['scarce resources','稀缺資源'],['become scarce','變得稀少'],['water is scarce','水源匱乏']],[['Clean drinking water can become scarce during prolonged droughts.','長期乾旱期間，乾淨飲用水會變得相當稀缺。'],['Parking spots near the night market are always scarce on Saturdays.','週六夜市附近的停車位總是極度稀缺。']]],
+        ['transform','v.','B2','/trænsˈfɔːrm/','徹底改變；轉型','Change & Development',[['completely transform','徹底翻轉'],['transform the industry','改變整個產業'],['transform into','轉變成']],[['High-speed rail transformed how people commute across the island.','高鐵徹底改變了人們在島上的通勤方式。'],['The abandoned warehouse was transformed into a lively design hub.','這座廢棄倉庫轉型成了充滿活力的設計基地。']]],
+        ['gradual','adj.','B2','/ˈɡrædʒuəl/','逐漸的；漸進的','Change & Development',[['gradual improvement','逐步改善'],['gradual shift','漸進轉變'],['gradual process','循序漸進的過程']],[['Building lifelong vocabulary mastery is a gradual process.','建立終身單字實力是一個循序漸進的過程。'],['There has been a gradual shift toward electric scooters in the city.','這座城市正逐漸轉向使用電動機車。']]],
+        ['subtle','adj.','B2','/ˈsʌtl/','微妙的；細微的','Similarity & Difference',[['subtle difference','細微差別'],['subtle hint','委婉暗示'],['subtle flavor','淡雅風味']],[['There is a subtle difference in tone between these two expressions.','這兩種表達方式在語氣上有著細微差別。'],['The oolong tea leaves a subtle floral finish.','這款烏龍茶帶有細膩淡雅的花香尾韻。']]],
+        ['contrast','n.','B2','/ˈkɒntrɑːst/','對比；反差','Similarity & Difference',[['sharp contrast','強烈對比'],['in contrast to','與…形成對比'],['striking contrast','鮮明反差']],[['The quiet temple stood in sharp contrast to the busy street outside.','寧靜的寺廟與門外繁忙的街道形成強烈對比。'],['In contrast to last winter, this season has been unusually mild.','與去年冬天相比，今年冬天異常溫和。']]],
+        ['inevitable','adj.','B2','/ɪnˈevɪtəbl/','不可避免的；必然的','Possibility & Certainty',[['seem inevitable','似乎難免'],['inevitable result','必然結果'],['inevitable part','不可或缺的部分']],[['Making mistakes is an inevitable part of mastering a second language.','犯錯是精通第二語言過程中不可避免的一部分。'],['With rapid AI tools, workflow changes seem inevitable.','隨著 AI 工具快速演進，工作流程的變革似乎勢在必行。']]],
+        ['feasible','adj.','C1','/ˈfiːzəbl/','可行的；辦得到的','Possibility & Certainty',[['economically feasible','經濟上可行的'],['technically feasible','技術上可行的'],['feasible solution','可行方案']],[['Finishing the prototype in ten days sounds ambitious, yet feasible.','十天內完成原型聽起來很有野心，但確實可行。'],['Engineers proposed a more feasible solution within our budget.','工程師在我們的預算內提出了更可行的方案。']]]
+      ],
+      'People': [
+        ['considerate','adj.','B2','/kənˈsɪdərət/','體貼的；為人著想的','Personality & Character',[['very considerate','非常體貼'],['considerate of others','體諒他人'],['thoughtful and considerate','細心體貼']],[['It was so considerate of you to bring a spare umbrella for me.','你多帶一把雨傘給我真的太體貼了。'],['Good roommates are considerate of each other’s rest hours.','好室友會體諒彼此的休息時間。']]],
+        ['stubborn','adj.','B2','/ˈstʌbərn/','固執的；倔強的','Personality & Character',[['too stubborn to admit','固執到不認錯'],['stubborn streak','倔強性格'],['stubborn refusal','執意拒絕']],[['He was too stubborn to ask for directions even when clearly lost.','他就算明顯迷路了也固執到不肯問路。'],['Though usually easygoing, she has a surprisingly stubborn streak.','雖然她平常很隨和，卻有著意外倔強的一面。']]],
+        ['charismatic','adj.','B2','/ˌkærɪzˈmætɪk/','極具魅力的；有領袖風範的','Personality & Character',[['charismatic leader','魅力領袖'],['charismatic speaker','具魅力的講者'],['charismatic personality','迷人魅力']],[['The charismatic speaker kept the entire auditorium engaged.','那位魅力十足的演講者讓全場觀眾目不轉睛。'],['A charismatic leader inspires trust even during uncertain periods.','有魅力的領導者在不確定時期也能激發信任。']]],
+        ['acquaintance','n.','B2','/əˈkweɪntəns/','點頭之交；認識的人','Relationships',[['casual acquaintance','點頭之交'],['mutual acquaintance','共同認識的人'],['business acquaintance','商場之交']],[['We are not close friends—just casual acquaintances from college.','我們不算密友，只是大學時的點頭之交。'],['I met my mentor through a mutual acquaintance at a seminar.','我在研討會上透過共同認識的人結識了我的導師。']]],
+        ['bond','n.','B2','/bɒnd/','緊密聯繫；羈絆；情誼','Relationships',[['close bond','緊密情誼'],['form a bond','建立羈絆'],['emotional bond','情感連結']],[['Traveling together through Europe forged a close bond between them.','一起遊歷歐洲讓他們之間建立了深厚情誼。'],['Shared family dinners help strengthen the emotional bond across generations.','全家共進晚餐有助於拉近跨世代的情感連結。']]],
+        ['adolescence','n.','B2','/ˌædəˈlesns/','青春期；青少年時期','Life Stages',[['during adolescence','青春期期間'],['early adolescence','青春期初期'],['navigate adolescence','度過青春期']],[['Supportive teachers make a huge difference during adolescence.','願意支持的老師在孩子青春期能帶來巨大影響。'],['Many lifelong friendships begin in early adolescence.','許多一輩子的友誼始於青春期初期。']]],
+        ['overwhelmed','adj.','B2','/ˌəʊvərˈwelmd/','不知所措的；壓力爆表的','Feelings & Emotions',[['feel overwhelmed','感到喘不過氣'],['overwhelmed by work','被工作壓垮'],['overwhelmed with gratitude','滿懷感激']],[['Whenever you feel overwhelmed, break your to-do list into tiny steps.','每當感到壓力爆表時，把待辦清單拆成小步驟。'],['She was overwhelmed with gratitude after seeing the surprise party.','看到驚喜派對後，她激動得滿懷感激。']]],
+        ['nostalgic','adj.','B2','/nɒˈstældʒɪk/','懷舊的；思念往昔的','Feelings & Emotions',[['feel nostalgic','感到懷念'],['nostalgic memory','懷舊回憶'],['nostalgic song','懷舊金曲']],[['Hearing that 90s song always makes me feel nostalgic.','聽到那首九零年代的歌總會讓我湧起懷舊情緒。'],['The vintage diner had a warm, nostalgic atmosphere.','這間復古餐廳有著溫暖的懷舊氛圍。']]]
+      ],
+      'Politics and society': [
+        ['policy','n.','B1','/ˈpɒləsi/','政策；方針','Government & Elections',[['public policy','公共政策'],['implement a policy','推行政策'],['strict policy','嚴格政策']],[['The city implemented a new policy to expand bike lanes downtown.','市政府推行了擴建市區單車道的新政策。'],['The company has a strict policy regarding customer data privacy.','這家公司對顧客資料隱私有著嚴格政策。']]],
+        ['ballot','n.','B2','/ˈbælət/','選票；不記名投票','Government & Elections',[['cast a ballot','投下選票'],['secret ballot','無記名投票'],['ballot box','投票箱']],[['Citizens lined up early in the morning to cast their ballots.','市民們一早就排隊投下神聖一票。'],['The committee elected its chairperson by secret ballot.','委員會以無記名投票方式選出主席。']]],
+        ['legislation','n.','C1','/ˌledʒɪsˈleɪʃn/','法規；立法','Law & Crime',[['pass legislation','通過法案'],['strict legislation','嚴格法規'],['new legislation','新法規']],[['Parliament passed new legislation to curb online scams.','國會通過了打擊網路詐騙的新法規。'],['Strict legislation now protects whistleblowers in the workplace.','嚴格法規如今能保護職場吹哨者。']]],
+        ['verdict','n.','B2','/ˈvɜːrdɪkt/','判決；裁定；結論','Law & Crime',[['reach a verdict','達成判決'],['guilty verdict','有罪判決'],['final verdict','最終定論']],[['The jury deliberated for two days before reaching a verdict.','陪審團商議了兩天才達成判決。'],['After testing five models, what is your final verdict on the best laptop?','測試了五款機型後，你認為哪台筆電最好？']]],
+        ['equality','n.','B2','/iˈkwɒləti/','平等；均等','Social Issues',[['gender equality','性別平等'],['promote equality','促進平等'],['social equality','社會平等']],[['Equal access to education is vital to promote social equality.','公平的受教權對促進社會平等至關重要。'],['Many firms publish yearly reports tracking gender equality in leadership.','許多企業發布年度報告追蹤領導階層的性別平等。']]],
+        ['welfare','n.','B2','/ˈwelfeər/','福利；福祉','Social Issues',[['social welfare','社會福利'],['animal welfare','動物福利'],['child welfare','兒童福利']],[['Strong social welfare systems cushion families during economic downturns.','完善的社會福利制度能在景氣低迷時支撐家庭。'],['Modern shoppers pay much closer attention to animal welfare labels.','現代消費者更重視商品上的動物福利標章。']]],
+        ['inflation','n.','B2','/ɪnˈfleɪʃn/','通貨膨脹','Economy',[['rising inflation','通膨上升'],['inflation rate','通膨率'],['combat inflation','對抗通膨']],[['Rising inflation has pushed up grocery prices across the country.','通膨攀升推高了全國各地的民生食品價格。'],['Central banks adjust interest rates to combat inflation.','央行透過調整利率來對抗通貨膨脹。']]],
+        ['subsidy','n.','C1','/ˈsʌbsədi/','補貼；補助金','Economy',[['government subsidy','政府補助'],['energy subsidy','能源補貼'],['receive a subsidy','獲得補助']],[['Buyers of electric vehicles can apply for a government subsidy.','購買電動車的消費者可申請政府補助。'],['The green energy subsidy encouraged homeowners to install solar panels.','綠能補貼鼓勵屋主安裝太陽能板。']]]
+      ],
+      'Science and technology': [
+        ['algorithm','n.','B2','/ˈælɡərɪðəm/','演算法','Computing & AI',[['search algorithm','搜尋演算法'],['recommendation algorithm','推薦演算法'],['complex algorithm','複雜演算法']],[['The streaming app uses a recommendation algorithm to personalize playlists.','串流 App 運用推薦演算法客製化播放清單。'],['Engineers refined the search algorithm to filter out spam faster.','工程師改良了搜尋演算法以更快過濾垃圾資訊。']]],
+        ['automate','v.','B2','/ˈɔːtəmeɪt/','使自動化','Computing & AI',[['automate repetitive tasks','將重複工作自動化'],['fully automated','全自動化'],['automate workflows','自動化流程']],[['Smart scripts let small teams automate repetitive tasks in minutes.','智慧腳本讓小團隊幾分鐘內就能把重複工作自動化。'],['The logistics hub is now almost fully automated with smart robots.','這座物流中心如今幾乎全面以智慧機器人自動化運作。']]],
+        ['breakthrough','n.','B2','/ˈbreɪkθruː/','重大突破','Research & Experiments',[['major breakthrough','重大突破'],['scientific breakthrough','科學突破'],['achieve a breakthrough','取得突破']],[['Researchers announced a major breakthrough in solid-state batteries.','研究人員宣布在固態電池領域取得重大突破。'],['Years of patient lab testing finally led them to achieve a breakthrough.','多年耐心的實驗室測試終於讓他們取得突破。']]],
+        ['hypothesis','n.','B2','/haɪˈpɒθəsɪs/','假說；假設','Research & Experiments',[['test a hypothesis','檢驗假說'],['working hypothesis','初步假設'],['support a hypothesis','支持假說']],[['The team designed a controlled experiment to test their hypothesis.','團隊設計了一場對照實驗來驗證他們的假說。'],['Fresh clinical data strongly supported the researchers’ hypothesis.','最新臨床數據強力支持了研究團隊的假說。']]],
+        ['prototype','n.','B2','/ˈprəʊtətaɪp/','原型；樣機','Engineering & Devices',[['working prototype','可運作原型'],['build a prototype','打造原型'],['test a prototype','測試原型']],[['The startup built a working prototype of the smart ring in six weeks.','這家新創公司在六週內打造出智慧戒指的可運作原型。'],['User interviews while testing the prototype revealed two design flaws.','測試原型時的用戶訪談找出了兩項設計缺陷。']]],
+        ['sustainable','adj.','B2','/səˈsteɪnəbl/','永續的；可持續的','Engineering & Devices',[['sustainable energy','永續能源'],['sustainable technology','永續科技'],['environmentally sustainable','環境永續的']],[['Investing in sustainable energy helps lower long-term carbon emissions.','投資永續能源有助於降低長期碳排放。'],['Tech companies are designing more environmentally sustainable packaging.','科技公司正設計對環境更永續友善的包裝。']]],
+        ['orbit','n.','B2','/ˈɔːrbɪt/','運行軌道；環繞','Space',[['in orbit','在軌道上'],['launch into orbit','發射入軌'],['satellite orbit','衛星軌道']],[['Weather satellites in orbit provide real-time typhoon tracking data.','軌道上的氣象衛星提供即時颱風追蹤數據。'],['The rocket successfully placed three communication satellites into orbit.','這枚火箭成功將三顆通訊衛星送入軌道。']]],
+        ['gravity','n.','B1','/ˈɡrævəti/','重力；地心引力','Space',[['zero gravity','零重力／失重'],['force of gravity','地心引力'],['defy gravity','克服重力']],[['Astronauts exercise two hours daily to stay healthy in zero gravity.','太空人在零重力環境下每天運動兩小時以維持健康。'],['Without the force of gravity, objects simply float across the cabin.','沒有重力作用時，物體就會直接漂浮在船艙裡。']]]
+      ],
+      'Sport': [
+        ['endurance','n.','B2','/ɪnˈdjʊərəns/','耐力；持久力','Running & Athletics',[['test of endurance','耐力考驗'],['endurance training','耐力訓練'],['endurance sport','耐力型運動']],[['Cycling across mountain passes is a genuine test of endurance.','騎單車翻越山隘是對耐力真正的考驗。'],['She focuses on endurance training ahead of next month’s triathlon.','她為下個月的鐵人三項專心進行耐力訓練。']]],
+        ['sprint','v.','B2','/sprɪnt/','全速衝刺；短跑','Running & Athletics',[['sprint to the finish','衝向終點'],['short sprint','短距離衝刺'],['sprint down the track','沿跑道衝刺']],[['He saved his energy to sprint to the finish line in the final 100 meters.','他保留體力，在最後一百公尺全速衝向終點線。'],['Interval workouts alternate short sprints with light recovery jogs.','間歇訓練交替進行短距離衝刺與輕鬆緩和跑。']]],
+        ['pace','n.','B2','/peɪs/','配速；步調；速度','Running & Athletics',[['steady pace','穩定配速'],['pick up the pace','加快速度'],['keep pace with','跟上速度']],[['Beginners should maintain a steady pace during the first five kilometers.','初學者在前五公里應維持穩定配速。'],['With one lap remaining, she decided to pick up the pace.','剩下最後一圈時，她決定加速超前。']]],
+        ['tackle','v.','B2','/ˈtækl/','鏟球攔截；阻截','Team & Ball Sports',[['clean tackle','乾淨俐落的攔截'],['tackle an opponent','阻截對手'],['defensive tackle','防守攔截']],[['The defender made a brilliant clean tackle right outside the penalty box.','後衛在禁區外做出了一次漂亮的乾淨攔截。'],['Good timing is essential when learning how to tackle safely in rugby.','學習在橄欖球中安全擒抱時，時機掌握非常關鍵。']]],
+        ['opponent','n.','B2','/əˈpəʊnənt/','對手；競爭者','Team & Ball Sports',[['tough opponent','強勁對手'],['defeat an opponent','擊敗對手'],['respect your opponent','尊重對手']],[['She studied video clips to prepare for a tough opponent in the semifinals.','她研究比賽影片以迎戰準決賽的強勁對手。'],['True sportsmanship means shaking hands and respecting your opponent.','真正的運動家精神是賽後握手並尊重對手。']]],
+        ['warm up','phr. v.','B1','/wɔːrm ʌp/','熱身；暖身','Training & Fitness',[['warm up properly','確實熱身'],['warm up your muscles','暖開肌肉'],['warm up before training','訓練前熱身']],[['Always spend ten minutes to warm up properly before lifting heavy weights.','舉重前務必花十分鐘確實暖身。'],['Dynamic stretching helps warm up your muscles and prevents strains.','動態伸展有助於暖開肌肉並預防拉傷。']]],
+        ['tournament','n.','B2','/ˈtʊərnəmənt/','錦標賽；聯賽','Competitions & Rules',[['international tournament','國際錦標賽'],['win a tournament','贏得錦標賽'],['host a tournament','主辦賽事']],[['Our university badminton team trained all summer to win the tournament.','我們大學羽球隊苦練整個暑假以贏得錦標賽。'],['The city will host an international archery tournament next spring.','這座城市明年春天將主辦國際射箭錦標賽。']]],
+        ['referee','n.','B1','/ˌrefəˈriː/','裁判','Competitions & Rules',[['match referee','賽事裁判'],['referee blew the whistle','裁判吹哨'],['referee decision','裁判判決']],[['The referee blew the whistle to signal the end of overtime.','裁判吹響哨聲，宣告延長賽結束。'],['Video replay helps the match referee verify close calls accurately.','影像重播能協助裁判精準確認關鍵判決。']]]
+      ],
+      'The natural world': [
+        ['climate','n.','B1','/ˈklaɪmət/','氣候；風土','Weather & Climate',[['climate change','氣候變遷'],['tropical climate','熱帶氣候'],['mild climate','溫和氣候']],[['Southern Taiwan enjoys a warm tropical climate year-round.','南台灣全年享有溫暖的熱帶氣候。'],['Extreme storms have made climate change an urgent global concern.','極端風暴使氣候變遷成為迫切的全球議題。']]],
+        ['drought','n.','B2','/draʊt/','乾旱；旱災','Weather & Climate',[['severe drought','嚴重乾旱'],['prolonged drought','長期乾旱'],['drought conditions','乾旱情況']],[['A severe drought lowered reservoir water levels across the region.','一場嚴重乾旱使該地區的水庫水位大幅下降。'],['Scientists are breeding rice varieties that tolerate drought conditions.','科學家正在培育能耐受乾旱環境的稻米品種。']]],
+        ['landscape','n.','B2','/ˈlændskeɪp/','風景；地貌；景觀','Landscape & Geography',[['breathtaking landscape','令人屏息的風景'],['mountain landscape','山岳景觀'],['natural landscape','自然地貌']],[['The coastal train ride revealed a breathtaking landscape of cliffs and sea.','海岸火車之旅展現了懸崖與大海交織的絕美風光。'],['Ancient volcanoes shaped the dramatic natural landscape of the park.','遠古火山塑造了這座公園壯麗的自然地貌。']]],
+        ['erosion','n.','B2','/ɪˈrəʊʒn/','侵蝕；水土流失','Landscape & Geography',[['soil erosion','水土流失／土壤侵蝕'],['coastal erosion','海岸侵蝕'],['prevent erosion','防止侵蝕']],[['Planting deep-rooted trees on hillsides helps prevent soil erosion.','在山坡種植深根樹木有助於防止水土流失。'],['Centuries of wind and wave erosion carved these unique coastal rocks.','數百年風浪侵蝕雕琢出這些獨特的海岸奇岩。']]],
+        ['vegetation','n.','B2','/ˌvedʒəˈteɪʃn/','植被；草木','Plants & Environment',[['dense vegetation','茂密植被'],['lush vegetation','蔥鬱草木'],['native vegetation','原生植被']],[['The hiking trail winds through dense vegetation and misty cedar trees.','這條步道蜿蜒穿越茂密植被與雲霧繚繞的杉木林。'],['Restoring native vegetation brings butterflies back to city parks.','復育原生植被能讓蝴蝶重返城市公園。']]],
+        ['pollinate','v.','B2','/ˈpɒləneɪt/','授粉；傳粉','Plants & Environment',[['pollinate flowers','為花朵授粉'],['bees pollinate crops','蜜蜂幫農作物授粉'],['pollinate plants','替植物授粉']],[['Honeybees pollinate a large share of the fruits and vegetables we eat.','我們吃的蔬果有很大比例仰賴蜜蜂授粉。'],['Planting wildflowers on balconies helps insects pollinate local plants.','在陽台種植野花有助於昆蟲為在地植物授粉。']]],
+        ['biodiversity','n.','B2','/ˌbaɪəʊdaɪˈvɜːrsəti/','生物多樣性','Ecology',[['protect biodiversity','保護生物多樣性'],['rich biodiversity','豐富生物多樣性'],['loss of biodiversity','生物多樣性流失']],[['Coral reefs shelter astonishingly rich biodiversity beneath the waves.','珊瑚礁在海面下孕育了驚人豐富的生物多樣性。'],['Protected wetlands are essential to prevent the loss of biodiversity.','設立濕地保護區對防止生物多樣性流失至關重要。']]],
+        ['ecosystem','n.','B2','/ˈiːkəʊsɪstəm/','生態系統','Ecology',[['marine ecosystem','海洋生態系統'],['fragile ecosystem','脆弱生態系'],['balance the ecosystem','維持生態平衡']],[['Every organism plays a quiet role in balancing the forest ecosystem.','每個生物都在維持森林生態平衡中扮演關鍵角色。'],['Plastic waste puts enormous pressure on the marine ecosystem.','塑膠垃圾對海洋生態系統造成龐大壓力。']]]
+      ],
+      'Time and space': [
+        ['deadline','n.','B2','/ˈdedlaɪn/','截止期限','Duration & Frequency',[['meet a deadline','趕上期限'],['tight deadline','緊迫期限'],['extend the deadline','延長期限']],[['Our team coordinated smoothly to meet the tight project deadline.','我們團隊默契合作，順利趕上緊迫的專案期限。'],['Because of the typhoon, the professor agreed to extend the deadline.','因為颱風來襲，教授同意延長作業截止日期。']]],
+        ['span','n.','B2','/spæn/','一段時間；跨度','Duration & Frequency',[['attention span','專注力時間'],['life span','壽命'],['short span of time','短短時間內']],[['Short videos can gradually shrink your attention span if overused.','過度觀看短影音可能會逐漸縮短專注力時間。'],['Within a short span of five years, the harbor district changed completely.','短短五年之內，這個港區就徹底改頭換面。']]],
+        ['simultaneous','adj.','B2','/ˌsɪmlˈteɪniəs/','同時發生的；同步的','Past/Present/Future',[['simultaneous translation','同步口譯'],['simultaneous release','同步發行'],['simultaneous events','同時事件']],[['The summit offered simultaneous translation in five languages.','這場峰會提供五種語言的同步口譯。'],['The game had a simultaneous release across mobile and desktop.','這款遊戲在手機與電腦平台同步發行。']]],
+        ['punctual','adj.','B2','/ˈpʌŋktʃuəl/','準時的；守時的','Past/Present/Future',[['always punctual','總是準時'],['punctual arrival','準點抵達'],['be punctual for','準時出席']],[['High-speed trains here are famous for being remarkably punctual.','這裡的高鐵以極度準點聞名。'],['Being punctual for appointments shows respect for everyone’s schedule.','準時赴約是尊重每個人時間的表現。']]],
+        ['remote','adj.','B2','/rɪˈməʊt/','偏遠的；遠端的','Position & Direction',[['remote village','偏遠村落'],['remote work','遠端工作'],['remote area','偏遠地區']],[['Reliable fiber internet made remote work practical for our entire team.','穩定的光纖網路讓全體團隊遠端工作變得切實可行。'],['We drove three hours along winding roads to reach the remote village.','我們沿著蜿蜒山路開了三小時才抵達那座偏遠村落。']]],
+        ['adjacent','adj.','C1','/əˈdʒeɪsnt/','相鄰的；緊鄰的','Position & Direction',[['adjacent to','緊鄰…'],['adjacent building','相鄰大樓'],['adjacent rooms','相鄰房間']],[['The bookstore is located right adjacent to the main subway exit.','這間書店就緊鄰主捷運出口旁。'],['We requested two adjacent rooms for our family trip.','我們為家庭旅遊預訂了兩間相鄰的房間。']]],
+        ['accelerate','v.','B2','/əkˈseləreɪt/','加速；促進','Movement',[['accelerate smoothly','平順加速'],['accelerate growth','加速成長'],['rapidly accelerate','迅速加快']],[['Electric cars accelerate smoothly without engine noise.','電動車能無引擎噪音地平順加速。'],['Daily flashcards rapidly accelerate how fast you recognize new words.','每天刷字卡能迅速加快你辨識新單字的速度。']]],
+        ['navigate','v.','B2','/ˈnævɪɡeɪt/','導航；穿梭；應對','Movement',[['navigate through traffic','穿梭車陣'],['navigate a city','在城市中認路'],['easy to navigate','容易操作／瀏覽']],[['Offline maps make it easy to navigate unfamiliar alleys abroad.','離線地圖讓你在國外陌生巷弄也能輕鬆找路。'],['Clean bottom tabs make the app effortless to navigate with one hand.','簡潔的底部導覽列讓這款 App 單手就能輕鬆操作。']]]
+      ],
+      'Travel': [
+        ['layover','n.','B2','/ˈleɪəʊvər/','轉機停留時間','Transport & Airports',[['long layover','長時間轉機'],['brief layover','短暫轉機'],['have a layover in','在某地轉機']],[['We had a five-hour layover in Singapore and visited the indoor waterfall.','我們在新加坡轉機停留五小時，順道逛了室內瀑布。'],['I prefer nonstop flights even when tickets with a layover cost less.','即使轉機機票較便宜，我還是偏好直飛航班。']]],
+        ['departure','n.','B1','/dɪˈpɑːrtʃər/','出發；離境；起飛','Transport & Airports',[['departure gate','登機門'],['departure lounge','候機室'],['scheduled departure','表定出發時間']],[['Please check the screens regularly for any departure gate changes.','請隨時留意螢幕確認登機門是否有異動。'],['Passengers should arrive two hours before scheduled departure.','旅客應於表定起飛時間前兩小時抵達機場。']]],
+        ['accommodate','v.','B2','/əˈkɒmədeɪt/','容納；提供住宿；配合需求','Accommodation',[['accommodate guests','接待房客'],['comfortably accommodate','舒適容納'],['accommodate dietary needs','配合飲食需求']],[['This boutique guesthouse can comfortably accommodate ten guests.','這間精品民宿最多可舒適容納十位房客。'],['The hotel kitchen happily accommodated gluten-free dietary needs.','飯店廚房很樂意配合無麩質飲食需求。']]],
+        ['amenity','n.','B2','/əˈmiːnəti/','便利設施；生活設施','Accommodation',[['modern amenities','現代化設施'],['hotel amenities','飯店備品與設施'],['local amenities','周邊生活機能']],[['The cozy hostel still provides modern amenities like fast Wi-Fi and lockers.','這間溫馨青旅仍提供高速 Wi-Fi 與置物櫃等現代設施。'],['Check what local amenities are within walking distance before booking.','訂房前先確認步行範圍內有哪些周邊生活設施。']]],
+        ['scenic','adj.','B2','/ˈsiːnɪk/','風景優美的','Sightseeing',[['scenic route','景觀路線'],['scenic view','優美景色'],['scenic spot','風景名勝']],[['We took the scenic route along the ocean instead of the expressway.','我們選擇走海岸景觀路線而非快速道路。'],['The mountaintop lookout offers a scenic view at sunrise.','山頂觀景台在日出時分擁有絕美景色。']]],
+        ['souvenir','n.','B1','/ˌsuːvəˈnɪər/','紀念品；伴手禮','Sightseeing',[['buy souvenirs','買紀念品'],['local souvenir','在地伴手禮'],['souvenir shop','紀念品店']],[['I bought roasted tea leaves as local souvenirs for my coworkers.','我買了烘焙茶葉當作在地伴手禮送給同事。'],['Small craft markets often have more unique souvenirs than airport shops.','小型手作市集常能找到比機場商店更獨特的紀念品。']]],
+        ['itinerary','n.','B2','/aɪˈtɪnərəri/','旅遊行程表','Problems & Planning',[['detailed itinerary','詳細行程表'],['packed itinerary','滿滿行程'],['plan an itinerary','規劃行程']],[['She shared a detailed itinerary complete with train times and café pins.','她分享了一份連火車時刻和咖啡廳地標都標好的詳細行程。'],['Instead of a packed itinerary, we kept two afternoons completely open.','我們沒有把行程排滿，而是留了兩個完全自由的下午。']]],
+        ['reimburse','v.','C1','/ˌriːɪmˈbɜːrs/','報銷；退還費用','Problems & Planning',[['reimburse expenses','報銷開支'],['fully reimburse','全額退費'],['reimburse for delays','賠償延誤費用']],[['The travel insurance fully reimbursed us for the canceled hotel night.','旅遊險全額理賠了我們因延誤取消的那晚住宿費。'],['Keep every taxi receipt so the company can reimburse your travel expenses.','請保留每張計程車收據，方便公司核銷差旅費。']]]
+      ],
+      'Work and business': [
+        ['negotiate','v.','B2','/nɪˈɡəʊʃieɪt/','談判；協商','Jobs & Careers',[['negotiate a salary','談薪水'],['negotiate a contract','協商合約'],['negotiate better terms','爭取更佳條件']],[['Researching industry pay scales helps when negotiating a salary.','事先研究產業薪資行情有助於談薪水。'],['Both companies spent three weeks negotiating a multi-year supply deal.','兩家公司花了三週協商一份多年期供應合約。']]],
+        ['qualification','n.','B1','/ˌkwɒlɪfɪˈkeɪʃn/','資格；學經歷；證照','Jobs & Careers',[['professional qualification','專業證照／資格'],['meet the qualifications','符合資格'],['academic qualification','學歷資格']],[['Practical portfolio projects can matter as much as academic qualifications.','實戰作品集有時與學歷資格同等重要。'],['She earned a professional qualification in project management last year.','她去年考取了專案管理的專業證照。']]],
+        ['delegate','v.','B2','/ˈdelɪɡeɪt/','授權；委派任務','Office & Management',[['delegate tasks','委派任務'],['delegate responsibility','下放職責'],['learn to delegate','學會授權']],[['Effective managers learn to delegate tasks instead of micromanaging.','優秀的主管會學會委派任務，而不是事必躬親。'],['She delegated client follow-ups to her senior specialist during the conference.','她在會議期間將客戶追蹤工作交由資深專員負責。']]],
+        ['efficiency','n.','B2','/ɪˈfɪʃnsi/','效率；效能','Office & Management',[['improve efficiency','提升效率'],['work efficiency','工作效率'],['boost efficiency','提高效能']],[['Streamlining approval steps dramatically improved our team’s work efficiency.','簡化審核步驟後，我們團隊的工作效率大幅提升。'],['Short, focused agendas help boost the efficiency of weekly check-ins.','簡短聚焦的議程有助於提升每週例會的效率。']]],
+        ['revenue','n.','B2','/ˈrevənjuː/','營收；總收入','Finance & Marketing',[['annual revenue','年營收'],['generate revenue','創造營收'],['revenue growth','營收成長']],[['Subscription renewals accounted for sixty percent of annual revenue.','訂閱續約佔了今年總營收的百分之六十。'],['Launching the mobile app helped the brand generate steady revenue growth.','推出手機 App 幫助該品牌創造了穩健的營收成長。']]],
+        ['campaign','n.','B1','/kæmˈpeɪn/','行銷活動；推廣戰役','Finance & Marketing',[['marketing campaign','行銷活動'],['launch a campaign','發起活動'],['social media campaign','社群行銷活動']],[['Their creative social media campaign doubled brand awareness in a month.','他們富有創意的社群行銷活動在一個月內讓品牌知名度翻倍。'],['We plan to launch an autumn campaign highlighting eco-friendly fabrics.','我們計畫在秋季發起主打環保布料的推廣活動。']]],
+        ['collaborate','v.','B2','/kəˈlæbəreɪt/','合作；協作','Projects & Skills',[['collaborate closely','密切合作'],['collaborate on a project','合作專案'],['collaborate across teams','跨團隊協作']],[['Designers and engineers collaborate closely to keep the interface intuitive.','設計師與工程師密切協作，讓介面保持直覺好用。'],['Cloud workspaces make it easy to collaborate across time zones.','雲端工作區讓跨時區協作變得非常輕鬆。']]],
+        ['milestone','n.','B2','/ˈmaɪlstəʊn/','里程碑；重要階段','Projects & Skills',[['reach a milestone','達成里程碑'],['major milestone','重大里程碑'],['project milestone','專案階段目標']],[['Passing one hundred mastered words is an exciting learning milestone.','突破一百個精熟單字是一個令人振奮的學習里程碑。'],['We celebrate every project milestone to keep team morale high.','我們會慶祝每個專案階段目標，以保持高昂士氣。']]]
+      ]
+    };
+
+    /** Decode compact starter database into standardized word objects */
+    function buildStarterWords() {
+      const list = [];
+      let seq = 1;
+      for (const meta of TOPICS_META) {
+        const rows = COMPACT_STARTER_DB[meta.key] || [];
+        for (const r of rows) {
+          list.push({
+            id: 'ox_' + String(seq++).padStart(3, '0'),
+            topic: meta.key,
+            word: r[0],
+            pos: r[1],
+            level: r[2],
+            ipa: r[3],
+            zh: r[4],
+            subtopic: r[5],
+            collocations: r[6].map(c => ({ en: c[0], zh: c[1] })),
+            examples: r[7].map(e => ({ en: e[0], zh: e[1] })),
+            isNew: false
+          });
+        }
+      }
+      return list;
+    }
+
+    const STARTER_WORDS = buildStarterWords();
+
+    /***************************************************************************
+     * 3. APPLICATION STATE & LOCALSTORAGE PERSISTENCE
+     ***************************************************************************/
+    const STORAGE_KEY = 'oxford_topicvocab_v2_state';
+    const DAY_MS = 24 * 60 * 60 * 1000;
+
+    const appState = {
+      activeTab: 'topics',        // 'topics' | 'review' | 'quiz' | 'curve' | 'expand'
+      selectedTopic: null,        // null = 18 topics grid, string = topic detail view
+      searchQuery: '',
+      cefrFilter: 'ALL',          // 'ALL' | 'A2' | 'B1' | 'B2' | 'C1'
+      subtopicFilter: 'ALL',
+
+      // AI Expansion panel controls inside Topic Detail
+      aiPanel: {
+        count: 15,                // 15 | 25 | 40
+        level: 'ALL',             // 'ALL' | 'B1' | 'B2' | 'C1'
+        subtopic: 'ALL',
+        loading: false,
+        statusMsg: '',
+        errorMsg: ''
+      },
+
+      // Raw word list enricher state inside Expand/Manage tab
+      rawEnricher: {
+        topic: 'Animals',
+        text: '',
+        loading: false,
+        statusMsg: '',
+        errorMsg: '',
+        lastAddedCount: 0,
+        lastTopic: ''
+      },
+
+      // Persisted User Data
+      settings: {
+        accent: 'en-US',          // 'en-US' | 'en-GB'
+        rate: 1.0                 // 0.8 | 1.0
+      },
+      expandedWords: [],          // AI-expanded + pasted enriched + custom words
+      srs: {},                    // { [wordId]: { level, ease, intervalDays, nextReview, lastReview, reps, correct, wrong } }
+      dailyLogs: {},              // { "YYYY-MM-DD": count }
+
+      // Ephemeral SRS Flashcard Session
+      review: {
+        topicFilter: 'ALL',
+        modeFilter: 'SMART',      // 'SMART' | 'DUE' | 'WEAK'
+        queue: [],
+        index: 0,
+        revealed: false,
+        hintShown: false,
+        completedCount: 0
+      },
+
+      // Ephemeral Multi-Mode Quiz State
+      quiz: {
+        phase: 'setup',           // 'setup' | 'playing' | 'summary'
+        scope: 'ALL',             // 'ALL' | 'WEAK' | topicKey
+        count: 10,                // 5 | 10 | 15
+        mode: 'collocation',      // 'collocation' | 'listening' | 'meaning' | 'cloze'
+        questions: [],
+        currentIndex: 0,
+        answered: false,
+        selectedIdx: -1,
+        showClozeHint: false,
+        results: []
+      }
+    };
+
+    /** Load persisted state safely from localStorage */
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (parsed.settings) appState.settings = { ...appState.settings, ...parsed.settings };
+        if (Array.isArray(parsed.expandedWords)) appState.expandedWords = parsed.expandedWords;
+        if (parsed.srs && typeof parsed.srs === 'object') appState.srs = parsed.srs;
+        if (parsed.dailyLogs && typeof parsed.dailyLogs === 'object') appState.dailyLogs = parsed.dailyLogs;
+      } catch (err) {
+        console.error('Failed to load localStorage:', err);
+      }
+    }
+
+    /** Save user settings, expanded words, and SRS progress cleanly to localStorage */
+    function saveState() {
+      try {
+        const payload = {
+          settings: appState.settings,
+          expandedWords: appState.expandedWords,
+          srs: appState.srs,
+          dailyLogs: appState.dailyLogs
+        };
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+      } catch (err) {
+        console.error('Save error:', err);
+        showToast('儲存空間已滿，請先匯出 JSON 備份', 'error');
+      }
+    }
+
+    /** Combined word list (starter 144 + all AI-expanded/pasted words) */
+    function getAllWords() {
+      // Newly added words appear first within topics when sorted or merged
+      return [...appState.expandedWords, ...STARTER_WORDS];
+    }
+
+    function getWordById(id) {
+      return getAllWords().find(w => w.id === id) || null;
+    }
+
+    function getSRS(wordId) {
+      return appState.srs[wordId] || {
+        level: 0,
+        ease: 2.5,
+        intervalDays: 0,
+        nextReview: 0,
+        lastReview: 0,
+        reps: 0,
+        correct: 0,
+        wrong: 0
+      };
+    }
+
+    function getDateKey(dateObj = new Date()) {
+      const y = dateObj.getFullYear();
+      const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+      const d = String(dateObj.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function isWordDue(wordId) {
+      const s = getSRS(wordId);
+      return s.reps > 0 && s.nextReview > 0 && s.nextReview <= Date.now();
+    }
+
+    /** Real-time Ebbinghaus memory retention % for a word */
+    function getWordRetention(wordId) {
+      const s = getSRS(wordId);
+      if (s.reps === 0 || !s.lastReview) return 0;
+      const elapsedDays = Math.max(0, (Date.now() - s.lastReview) / DAY_MS);
+      const stability = Math.max(1.3, (s.intervalDays || 1) * (1.25 + s.level * 0.3));
+      const pct = Math.exp(-elapsedDays / stability) * 100;
+      return Math.max(6, Math.min(100, Math.round(pct)));
+    }
+
+    function logActivity() {
+      const key = getDateKey();
+      appState.dailyLogs[key] = (appState.dailyLogs[key] || 0) + 1;
+    }
+
+    /** SM-2 Spaced Repetition Update Engine */
+    function updateSRS(wordId, rating) {
+      const now = Date.now();
+      const prev = getSRS(wordId);
+      const next = { ...prev, lastReview: now, reps: prev.reps + 1 };
+
+      if (rating === 'again') {
+        next.level = 0;
+        next.intervalDays = 0.007; // 10 minutes
+        next.ease = Math.max(1.3, +(prev.ease - 0.2).toFixed(2));
+        next.wrong = prev.wrong + 1;
+        next.nextReview = now + 10 * 60 * 1000;
+      } else if (rating === 'hard') {
+        next.level = Math.min(5, Math.max(0.5, +(prev.level + 0.5).toFixed(1)));
+        next.intervalDays = 1;
+        next.ease = Math.max(1.3, +(prev.ease - 0.15).toFixed(2));
+        next.correct = prev.correct + 1;
+        next.nextReview = now + 1 * DAY_MS;
+      } else if (rating === 'good') {
+        if (prev.level < 1) { next.level = 1; next.intervalDays = 1; }
+        else if (prev.level < 2) { next.level = 2; next.intervalDays = 3; }
+        else if (prev.level < 3) { next.level = 3; next.intervalDays = 7; }
+        else if (prev.level < 4) { next.level = 4; next.intervalDays = 14; }
+        else {
+          next.level = 5;
+          next.intervalDays = Math.min(90, Math.round(Math.max(30, prev.intervalDays * prev.ease)));
+        }
+        next.correct = prev.correct + 1;
+        next.nextReview = now + next.intervalDays * DAY_MS;
+      } else if (rating === 'easy') {
+        if (prev.level < 2) { next.level = 2; next.intervalDays = 4; }
+        else if (prev.level < 4) { next.level = 4; next.intervalDays = 14; }
+        else {
+          next.level = 5;
+          next.intervalDays = Math.min(120, Math.round(Math.max(32, prev.intervalDays * prev.ease * 1.3)));
+        }
+        next.ease = Math.min(3.0, +(prev.ease + 0.15).toFixed(2));
+        next.correct = prev.correct + 1;
+        next.nextReview = now + next.intervalDays * DAY_MS;
+      }
+
+      appState.srs[wordId] = next;
+      logActivity();
+      saveState();
+      updateHeaderAndBadges();
+      return next;
+    }
+
+    function previewIntervalLabel(wordId, rating) {
+      const prev = getSRS(wordId);
+      if (rating === 'again') return '10 分鐘';
+      if (rating === 'hard') return '1 天';
+      if (rating === 'good') {
+        if (prev.level < 1) return '1 天';
+        if (prev.level < 2) return '3 天';
+        if (prev.level < 3) return '7 天';
+        if (prev.level < 4) return '14 天';
+        return `${Math.min(90, Math.round(Math.max(30, prev.intervalDays * prev.ease)))} 天`;
+      }
+      if (rating === 'easy') {
+        if (prev.level < 2) return '4 天';
+        if (prev.level < 4) return '14 天';
+        return `${Math.min(120, Math.round(Math.max(32, prev.intervalDays * prev.ease * 1.3)))} 天`;
+      }
+      return '';
+    }
+
+    /***************************************************************************
+     * 4. GEMINI API INTEGRATION (DYNAMIC EXPANSION & RAW WORD LIST ENRICHER)
+     ***************************************************************************/
+    const GEMINI_API_KEY = ""; // Automatically provided in Canvas runtime
+    const GEMINI_MODEL = "gemini-3-flash-preview";
+
+    /** Structured JSON schema ensuring reliable Oxford vocabulary arrays */
+    const VOCAB_RESPONSE_SCHEMA = {
+      type: "ARRAY",
+      items: {
+        type: "OBJECT",
+        properties: {
+          word: { type: "STRING" },
+          pos: { type: "STRING" },
+          level: { type: "STRING" },
+          ipa: { type: "STRING" },
+          zh: { type: "STRING" },
+          subtopic: { type: "STRING" },
+          collocations: {
+            type: "ARRAY",
+            items: {
+              type: "OBJECT",
+              properties: {
+                en: { type: "STRING" },
+                zh: { type: "STRING" }
+              },
+              required: ["en", "zh"]
+            }
+          },
+          examples: {
+            type: "ARRAY",
+            items: {
+              type: "OBJECT",
+              properties: {
+                en: { type: "STRING" },
+                zh: { type: "STRING" }
+              },
+              required: ["en", "zh"]
+            }
+          }
+        },
+        required: ["word", "pos", "level", "ipa", "zh", "subtopic", "collocations", "examples"]
+      }
+    };
+
+    /** Call Gemini generateContent with exponential backoff (1s, 2s, 4s) */
+    async function callGeminiVocabAPI(userPrompt, systemPrompt) {
+      const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${GEMINI_API_KEY}`;
+      const payload = {
+        contents: [{ parts: [{ text: userPrompt }] }],
+        systemInstruction: { parts: [{ text: systemPrompt }] },
+        generationConfig: {
+          responseMimeType: "application/json",
+          responseSchema: VOCAB_RESPONSE_SCHEMA,
+          temperature: 0.65
+        }
+      };
+
+      const delays = [1000, 2000, 4000];
+      let lastError = null;
+
+      for (let attempt = 0; attempt <= delays.length; attempt++) {
+        try {
+          const response = await fetch(apiUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+
+          if (!response.ok) {
+            const errText = await response.text().catch(() => '');
+            if (response.status === 429 || response.status >= 500) {
+              if (attempt < delays.length) {
+                await new Promise(res => setTimeout(res, delays[attempt]));
+                continue;
+              }
+            }
+            throw new Error(`API 狀態碼 ${response.status} ${errText.slice(0, 120)}`);
+          }
+
+          const result = await response.json();
+          const rawText = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+          if (!rawText) throw new Error('模型未回傳有效的 JSON 內容');
+
+          // Safely strip any markdown code fences if present
+          const cleaned = rawText.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '').trim();
+          const parsed = JSON.parse(cleaned);
+          if (!Array.isArray(parsed)) throw new Error('回傳格式不是陣列');
+          return parsed;
+        } catch (err) {
+          lastError = err;
+          if (attempt < delays.length) {
+            await new Promise(res => setTimeout(res, delays[attempt]));
+          }
+        }
+      }
+      throw lastError || new Error('連線失敗，請稍後再試');
+    }
+
+    /** Normalize, validate, deduplicate, and save AI-generated vocabulary items */
+    function ingestNewWords(items, targetTopic) {
+      const topicMeta = TOPICS_META.find(t => t.key === targetTopic) || TOPICS_META[0];
+      const existingSet = new Set(getAllWords().map(w => w.word.toLowerCase().trim()));
+      const validLevels = new Set(['A2', 'B1', 'B2', 'C1']);
+      const added = [];
+      let skipped = 0;
+
+      // Clear previous NEW flags so only the latest batch stands out cleanly
+      appState.expandedWords.forEach(w => { w.isNew = false; });
+
+      items.forEach((raw, idx) => {
+        if (!raw || !raw.word || !raw.zh) { skipped++; return; }
+        const cleanWord = String(raw.word).trim();
+        if (!cleanWord || existingSet.has(cleanWord.toLowerCase())) {
+          skipped++;
+          return;
+        }
+
+        const level = validLevels.has(String(raw.level || '').toUpperCase())
+          ? String(raw.level).toUpperCase()
+          : 'B2';
+
+        const subtopic = topicMeta.subs.includes(raw.subtopic)
+          ? raw.subtopic
+          : (raw.subtopic ? String(raw.subtopic).trim() : topicMeta.subs[0]);
+
+        const collocations = Array.isArray(raw.collocations)
+          ? raw.collocations
+              .map(c => Array.isArray(c) ? { en: String(c[0] || '').trim(), zh: String(c[1] || '').trim() } : { en: String(c.en || '').trim(), zh: String(c.zh || '').trim() })
+              .filter(c => c.en && c.zh)
+              .slice(0, 3)
+          : [];
+        if (collocations.length === 0) collocations.push({ en: cleanWord, zh: String(raw.zh).trim() });
+
+        const examples = Array.isArray(raw.examples)
+          ? raw.examples
+              .map(e => Array.isArray(e) ? { en: String(e[0] || '').trim(), zh: String(e[1] || '').trim() } : { en: String(e.en || '').trim(), zh: String(e.zh || '').trim() })
+              .filter(e => e.en && e.zh)
+              .slice(0, 2)
+          : [];
+        if (examples.length === 0) {
+          examples.push({ en: `Try using "${cleanWord}" in a sentence today.`, zh: `今天試著用「${cleanWord}」造個句子。` });
+        }
+
+        const entry = {
+          id: `ai_${Date.now()}_${idx}_${Math.floor(Math.random() * 999)}`,
+          topic: targetTopic,
+          word: cleanWord,
+          pos: String(raw.pos || 'n.').trim(),
+          level,
+          ipa: String(raw.ipa || '/.../').trim(),
+          zh: String(raw.zh).trim(),
+          subtopic,
+          collocations,
+          examples,
+          isNew: true
+        };
+
+        existingSet.add(cleanWord.toLowerCase());
+        added.push(entry);
+      });
+
+      if (added.length > 0) {
+        appState.expandedWords = [...added, ...appState.expandedWords];
+        saveState();
+        updateHeaderAndBadges();
+      }
+      return { addedCount: added.length, skippedCount: skipped };
+    }
+
+    /** Triggered inside Topic Detail page: "✨ AI 載入更多牛津單字" */
+    async function triggerTopicAIExpand(topicKey) {
+      if (appState.aiPanel.loading) return;
+      const meta = TOPICS_META.find(t => t.key === topicKey);
+      if (!meta) return;
+
+      const count = appState.aiPanel.count;
+      const level = appState.aiPanel.level;
+      const subtopic = appState.aiPanel.subtopic;
+
+      // Gather ALL existing words in this topic to strictly prevent duplicates
+      const existingInTopic = getAllWords()
+        .filter(w => w.topic === topicKey)
+        .map(w => w.word);
+
+      appState.aiPanel.loading = true;
+      appState.aiPanel.errorMsg = '';
+      appState.aiPanel.statusMsg = `正在透過 Gemini AI 擷取 ${count} 個不重複的牛津「${topicKey}」單字...`;
+      renderTopicsTab(document.getElementById('main-content'));
+
+      const systemPrompt = `You are an expert Oxford Learner's Dictionary lexicographer. Output ONLY a valid JSON array matching the requested schema. All Chinese translations must be natural Traditional Chinese (繁體中文 / 台灣常用語). Every collocation must be authentic native English. Every example sentence must be natural, everyday, practical English containing the target word.`;
+
+      const levelClause = level === 'ALL'
+        ? 'balanced across CEFR A2, B1, B2, and C1 (mostly B1-B2)'
+        : `strictly CEFR level ${level}`;
+
+      const subClause = subtopic === 'ALL'
+        ? `distributed across these official sub-topics: ${meta.subs.join(', ')}`
+        : `specifically focused on the sub-topic "${subtopic}"`;
+
+      const userPrompt = `Generate exactly ${count} authentic Oxford 3000 / Oxford 5000 Topic Words for the Oxford category "${topicKey}" (${meta.zh}).
+Requirements:
+1. Difficulty: ${levelClause}.
+2. Sub-topic: ${subClause}. Set each item's "subtopic" field to one of: ${meta.subs.join(', ')}.
+3. STRICTLY EXCLUDE all of these already-loaded words (do NOT repeat any of them or simple plural/tense variants):
+${existingInTopic.join(', ')}
+4. For every word provide:
+   - word (base form)
+   - pos (n., v., adj., adv., or phr. v.)
+   - level (A2, B1, B2, or C1)
+   - ipa (standard IPA in slashes like /.../)
+   - zh (concise Traditional Chinese definition)
+   - subtopic (exact match from the sub-topics list)
+   - collocations: exactly 3 authentic native English collocations containing the word, each with {en, zh}
+   - examples: exactly 2 practical everyday English sentences containing the word, each with {en, zh}`;
+
+      try {
+        const items = await callGeminiVocabAPI(userPrompt, systemPrompt);
+        const { addedCount, skippedCount } = ingestNewWords(items, topicKey);
+        appState.aiPanel.loading = false;
+        appState.aiPanel.statusMsg = '';
+
+        if (addedCount > 0) {
+          showToast(`✨ 成功擴充 ${addedCount} 個牛津「${topicKey}」新單字！${skippedCount ? `（已自動排除 ${skippedCount} 個重複）` : ''}`);
+          // Reset CEFR/subtopic display filter to ALL so user sees all NEW words immediately
+          appState.cefrFilter = 'ALL';
+          appState.subtopicFilter = 'ALL';
+        } else {
+          appState.aiPanel.errorMsg = '回傳的單字皆已存在於字庫中，請更換難度或次主題後再試一次。';
+        }
+      } catch (err) {
+        appState.aiPanel.loading = false;
+        appState.aiPanel.statusMsg = '';
+        appState.aiPanel.errorMsg = `AI 載入失敗：${err.message}。請檢查網路後重試。`;
+      }
+
+      renderTopicsTab(document.getElementById('main-content'));
+    }
+
+    /** Triggered inside Expand/Manage tab: "📋 貼上牛津單字清單 → AI 自動補完" */
+    async function triggerRawListEnrich() {
+      if (appState.rawEnricher.loading) return;
+      const textarea = document.getElementById('raw-word-list-input');
+      const topicSelect = document.getElementById('raw-word-topic-select');
+      const rawText = textarea ? textarea.value : appState.rawEnricher.text;
+      const targetTopic = topicSelect ? topicSelect.value : appState.rawEnricher.topic;
+
+      appState.rawEnricher.text = rawText;
+      appState.rawEnricher.topic = targetTopic;
+
+      // Split by newlines, commas, semicolons, or Chinese commas
+      const parsedTokens = rawText
+        .split(/[\n,;，、]+/)
+        .map(s => s.replace(/^[\d.\-•*)\s]+/, '').trim())
+        .filter(s => s.length > 0 && /[a-zA-Z]/.test(s));
+
+      // Deduplicate raw input tokens and cap at 40 per batch
+      const uniqueTokens = [];
+      const seen = new Set();
+      for (const tok of parsedTokens) {
+        const lower = tok.toLowerCase();
+        if (!seen.has(lower)) {
+          seen.add(lower);
+          uniqueTokens.push(tok);
+        }
+      }
+
+      if (uniqueTokens.length === 0) {
+        appState.rawEnricher.errorMsg = '請貼上至少 1 個英文單字（每行一個或以逗號分隔）。';
+        renderExpandTab(document.getElementById('main-content'));
+        return;
+      }
+
+      const batch = uniqueTokens.slice(0, 40);
+      const existingSet = new Set(getAllWords().map(w => w.word.toLowerCase()));
+      const freshWords = batch.filter(w => !existingSet.has(w.toLowerCase()));
+
+      if (freshWords.length === 0) {
+        appState.rawEnricher.errorMsg = `您貼上的 ${batch.length} 個單字都已經在字庫中囉！`;
+        renderExpandTab(document.getElementById('main-content'));
+        return;
+      }
+
+      const meta = TOPICS_META.find(t => t.key === targetTopic) || TOPICS_META[0];
+      appState.rawEnricher.loading = true;
+      appState.rawEnricher.errorMsg = '';
+      appState.rawEnricher.statusMsg = `AI 正在為 ${freshWords.length} 個單字補完音標、Collocation 與雙語例句...`;
+      renderExpandTab(document.getElementById('main-content'));
+
+      const systemPrompt = `You are an expert Oxford Learner's Dictionary lexicographer. Output ONLY a valid JSON array matching the schema. Use accurate Traditional Chinese (繁體中文 / 台灣用語).`;
+
+      const userPrompt = `Enrich EVERY SINGLE English word in the following list for the Oxford topic "${targetTopic}" (${meta.zh}).
+Words to enrich (${freshWords.length} words):
+${freshWords.join(', ')}
+
+For each word in the list, return an object with:
+- word (keep the exact English word/phrase provided)
+- pos (n., v., adj., adv., or phr. v.)
+- level (accurate CEFR level: A2, B1, B2, or C1)
+- ipa (accurate IPA pronunciation inside slashes)
+- zh (concise Traditional Chinese definition)
+- subtopic (choose the closest from: ${meta.subs.join(', ')})
+- collocations: exactly 3 authentic native English collocations containing the word, each with {en, zh}
+- examples: exactly 2 practical everyday English sentences containing the word, each with {en, zh}`;
+
+      try {
+        const items = await callGeminiVocabAPI(userPrompt, systemPrompt);
+        const { addedCount, skippedCount } = ingestNewWords(items, targetTopic);
+        appState.rawEnricher.loading = false;
+        appState.rawEnricher.statusMsg = '';
+
+        if (addedCount > 0) {
+          appState.rawEnricher.text = '';
+          appState.rawEnricher.lastAddedCount = addedCount;
+          appState.rawEnricher.lastTopic = targetTopic;
+          showToast(`✨ 成功補完並匯入 ${addedCount} 個單字至「${targetTopic}」！${skippedCount ? `（略過 ${skippedCount} 個重複）` : ''}`);
+        } else {
+          appState.rawEnricher.errorMsg = '沒有匯入新單字（可能與現有字庫重複）。';
+        }
+      } catch (err) {
+        appState.rawEnricher.loading = false;
+        appState.rawEnricher.statusMsg = '';
+        appState.rawEnricher.errorMsg = `AI 自動補完失敗：${err.message}`;
+      }
+
+      renderExpandTab(document.getElementById('main-content'));
+    }
+
+    /***************************************************************************
+     * 5. WEB SPEECH API PRONUNCIATION ENGINE (US / UK + SPEED)
+     ***************************************************************************/
+    let cachedVoices = [];
+
+    function loadVoices() {
+      try {
+        if ('speechSynthesis' in window) {
+          cachedVoices = window.speechSynthesis.getVoices() || [];
+        }
+      } catch (e) { /* Ignore */ }
+    }
+    loadVoices();
+    if ('speechSynthesis' in window && window.speechSynthesis.onvoiceschanged !== undefined) {
+      window.speechSynthesis.onvoiceschanged = loadVoices;
+    }
+
+    function speakText(text, triggerEl) {
+      if (!text) return;
+      if (!('speechSynthesis' in window)) {
+        showToast('此瀏覽器不支援語音朗讀功能', 'error');
+        return;
+      }
+      try {
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(text);
+        const targetLang = appState.settings.accent;
+        utter.lang = targetLang;
+        utter.rate = appState.settings.rate;
+
+        if (!cachedVoices.length) loadVoices();
+        const exact = cachedVoices.filter(v => v.lang && v.lang.replace('_', '-').toLowerCase() === targetLang.toLowerCase());
+        const fallbackEn = cachedVoices.filter(v => v.lang && v.lang.toLowerCase().startsWith('en'));
+        const chosen = exact.find(v => /samantha|alex|daniel|serena|martha|google|natural|enhanced/i.test(v.name)) || exact[0] || fallbackEn[0];
+        if (chosen) utter.voice = chosen;
+
+        const bar = document.getElementById('speaking-bar');
+        const label = document.getElementById('speaking-text');
+        const accentShort = targetLang === 'en-US' ? 'US' : 'UK';
+
+        utter.onstart = () => {
+          if (bar && label) {
+            label.textContent = `(${accentShort} ${appState.settings.rate}x) ${text}`;
+            bar.classList.remove('hidden');
+          }
+          if (triggerEl) triggerEl.classList.add('ring-2', 'ring-oxford/50');
+        };
+        const cleanup = () => {
+          if (bar) bar.classList.add('hidden');
+          if (triggerEl) triggerEl.classList.remove('ring-2', 'ring-oxford/50');
+        };
+        utter.onend = cleanup;
+        utter.onerror = cleanup;
+
+        window.speechSynthesis.speak(utter);
+      } catch (err) {
+        showToast('發音播放失敗，請再試一次', 'error');
+      }
+    }
+
+    function stopSpeaking() {
+      try {
+        if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+        const bar = document.getElementById('speaking-bar');
+        if (bar) bar.classList.add('hidden');
+      } catch (e) { /* Ignore */ }
+    }
+
+    function toggleAccent() {
+      appState.settings.accent = appState.settings.accent === 'en-US' ? 'en-GB' : 'en-US';
+      saveState();
+      updateHeaderAndBadges();
+      showToast(appState.settings.accent === 'en-US' ? '已切換為美式發音 (en-US)' : '已切換為英式發音 (en-GB)');
+    }
+
+    function toggleRate() {
+      appState.settings.rate = appState.settings.rate === 1.0 ? 0.8 : 1.0;
+      saveState();
+      updateHeaderAndBadges();
+      showToast(appState.settings.rate === 0.8 ? '語速已切換為慢速跟讀 0.8x' : '語速已切換為標準 1.0x');
+    }
+
+    /***************************************************************************
+     * 6. UTILITIES (ESCAPING, WORD HIGHLIGHT, CLOZE MASKING, CLIPBOARD, TOAST)
+     ***************************************************************************/
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function escapeJsStr(str) {
+      return String(str || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/"/g, '&quot;');
+    }
+
+    function buildWordRegex(targetWord) {
+      const clean = targetWord.trim();
+      const escaped = clean.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      if (clean.includes(' ')) {
+        const parts = clean.split(/\s+/);
+        const first = parts[0].replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        const rest = parts.slice(1).map(p => p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('\\s+');
+        return new RegExp(`\\b(${first}(?:s|es|ed|ing)?)\\s+(${rest})\\b`, 'gi');
+      }
+      let stem = escaped;
+      if (clean.length > 4 && clean.endsWith('e')) {
+        stem = clean.slice(0, -1).replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?:e|es|ed|ing)?';
+      } else if (clean.length > 4 && clean.endsWith('y')) {
+        stem = clean.slice(0, -1).replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?:y|ies|ied|ying)?';
+      } else {
+        stem = escaped + '(?:s|es|ed|ing)?';
+      }
+      return new RegExp(`\\b(${stem})\\b`, 'gi');
+    }
+
+    function highlightWord(sentence, targetWord) {
+      const safe = escapeHtml(sentence);
+      return safe.replace(buildWordRegex(targetWord), '<span class="font-bold text-oxford bg-oxford-light px-1 rounded">$&</span>');
+    }
+
+    function maskWord(sentence, targetWord) {
+      const safe = escapeHtml(sentence);
+      const regex = buildWordRegex(targetWord);
+      if (regex.test(safe)) {
+        return safe.replace(buildWordRegex(targetWord), '<span class="inline-block min-w-[74px] border-b-2 border-oxford text-oxford font-bold text-center px-1.5 mx-0.5">______</span>');
+      }
+      // Fallback: blank the longest word if inflection didn't match
+      return safe + ' (______)';
+    }
+
+    function copyTextToClipboard(text, msg = '已複製到剪貼簿') {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.top = '-9999px';
+        document.body.appendChild(ta);
+        ta.select();
+        ta.setSelectionRange(0, text.length);
+        const ok = document.execCommand('copy');
+        document.body.removeChild(ta);
+        showToast(ok ? msg : '複製失敗，請手動選取複製', ok ? 'success' : 'error');
+      } catch (e) {
+        showToast('無法存取剪貼簿', 'error');
+      }
+    }
+
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toast-container');
+      if (!container) return;
+      const el = document.createElement('div');
+      const bg = type === 'error' ? 'bg-rose-700' : type === 'info' ? 'bg-slate-800' : 'bg-ink';
+      el.className = `${bg} text-white text-xs font-semibold px-4 py-2.5 rounded-2xl shadow-xl transition-all duration-300 opacity-0 translate-y-2 text-center`;
+      el.textContent = message;
+      container.appendChild(el);
+      requestAnimationFrame(() => el.classList.remove('opacity-0', 'translate-y-2'));
+      setTimeout(() => {
+        el.classList.add('opacity-0', '-translate-y-2');
+        setTimeout(() => el.remove(), 300);
+      }, 2800);
+    }
+
+    let confirmAction = null;
+    function openConfirmModal(title, desc, cb) {
+      document.getElementById('confirm-title').textContent = title;
+      document.getElementById('confirm-desc').textContent = desc;
+      confirmAction = cb;
+      document.getElementById('confirm-modal').classList.remove('hidden');
+    }
+    function closeConfirmModal() {
+      document.getElementById('confirm-modal').classList.add('hidden');
+      confirmAction = null;
+    }
+    document.getElementById('confirm-ok-btn').addEventListener('click', () => {
+      const fn = confirmAction;
+      closeConfirmModal();
+      if (typeof fn === 'function') fn();
+    });
+
+    function getMasteryDot(wordId) {
+      const s = getSRS(wordId);
+      if (s.reps === 0) return { color: 'bg-slate-300', label: '未學', pill: 'bg-slate-100 text-slate-500' };
+      if (s.level >= 4) return { color: 'bg-emerald-500', label: `精熟 Lv.${Math.floor(s.level)}`, pill: 'bg-emerald-50 text-emerald-700 border border-emerald-200' };
+      if (isWordDue(wordId)) return { color: 'bg-amber-500', label: `待複習 Lv.${s.level}`, pill: 'bg-amber-50 text-amber-700 border border-amber-200' };
+      if (s.level >= 2) return { color: 'bg-sky-500', label: `複習中 Lv.${s.level}`, pill: 'bg-sky-50 text-sky-700 border border-sky-200' };
+      return { color: 'bg-oxford', label: `初學 Lv.${s.level}`, pill: 'bg-oxford-light text-oxford border border-oxford/20' };
+    }
+
+    /***************************************************************************
+     * 7. NAVIGATION & HEADER SYNC
+     ***************************************************************************/
+    function updateHeaderAndBadges() {
+      const allWords = getAllWords();
+      document.getElementById('header-total-badge').textContent = `${allWords.length} 字`;
+      document.getElementById('accent-label').textContent = appState.settings.accent === 'en-US' ? 'US 美音' : 'UK 英音';
+      document.getElementById('rate-label').textContent = `${appState.settings.rate.toFixed(1)}x`;
+
+      const dueCount = allWords.filter(w => isWordDue(w.id)).length;
+      const badge = document.getElementById('nav-due-badge');
+      if (dueCount > 0) {
+        badge.textContent = dueCount > 99 ? '99+' : dueCount;
+        badge.classList.remove('hidden');
+      } else {
+        badge.classList.add('hidden');
+      }
+
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const active = btn.dataset.tab === appState.activeTab;
+        btn.classList.toggle('text-oxford', active);
+        btn.classList.toggle('bg-oxford-light/80', active);
+        btn.classList.toggle('text-ink-muted', !active);
+      });
+    }
+
+    function switchTab(tab) {
+      stopSpeaking();
+      appState.activeTab = tab;
+      if (tab === 'review') buildReviewQueue();
+      updateHeaderAndBadges();
+      renderCurrentTab();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function renderCurrentTab() {
+      const main = document.getElementById('main-content');
+      if (appState.activeTab === 'topics') renderTopicsTab(main);
+      else if (appState.activeTab === 'review') renderReviewTab(main);
+      else if (appState.activeTab === 'quiz') renderQuizTab(main);
+      else if (appState.activeTab === 'curve') renderCurveTab(main);
+      else if (appState.activeTab === 'expand') renderExpandTab(main);
+    }
+
+    /***************************************************************************
+     * 8. TAB 1: TOPICS BROWSER, FULL INLINE WORD CARDS & AI EXPANSION PANEL
+     ***************************************************************************/
+    function renderTopicsTab(container) {
+      const allWords = getAllWords();
+      const q = appState.searchQuery.trim().toLowerCase();
+
+      // ==================== TOPIC DETAIL VIEW ====================
+      if (appState.selectedTopic) {
+        const meta = TOPICS_META.find(t => t.key === appState.selectedTopic) || TOPICS_META[0];
+        const topicWords = allWords.filter(w => w.topic === meta.key);
+        const mastered = topicWords.filter(w => getSRS(w.id).level >= 4).length;
+        const pct = topicWords.length ? Math.round((mastered / topicWords.length) * 100) : 0;
+
+        // Filter within topic by search, CEFR, and subtopic
+        const filtered = topicWords.filter(w => {
+          if (appState.cefrFilter !== 'ALL' && w.level !== appState.cefrFilter) return false;
+          if (appState.subtopicFilter !== 'ALL' && w.subtopic !== appState.subtopicFilter) return false;
+          if (q) {
+            return w.word.toLowerCase().includes(q) ||
+              w.zh.toLowerCase().includes(q) ||
+              w.collocations.some(c => c.en.toLowerCase().includes(q) || c.zh.toLowerCase().includes(q));
+          }
+          return true;
+        });
+
+        const ai = appState.aiPanel;
+
+        container.innerHTML = `
+          <div class="space-y-3.5">
+            <!-- Back Navigation Bar -->
+            <div class="flex items-center justify-between gap-2">
+              <button onclick="exitTopicDetail()" class="min-h-[42px] px-2.5 -ml-1 rounded-xl text-oxford font-bold text-sm flex items-center gap-1 hover:bg-oxford-light transition">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" /></svg>
+                18 大牛津主題
+              </button>
+              <span class="px-2.5 py-1 rounded-full bg-white border border-ivory-border text-xs font-bold text-ink">已載入 ${topicWords.length} 字</span>
+            </div>
+
+            <!-- Topic Header Banner -->
+            <div class="bg-white rounded-2xl p-4 border border-ivory-border shadow-card space-y-3">
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <div class="flex items-center gap-2">
+                    <span class="text-xl">${meta.icon}</span>
+                    <h2 class="text-lg font-extrabold text-ink leading-tight">${escapeHtml(meta.key)}</h2>
+                  </div>
+                  <p class="text-xs text-ink-muted mt-0.5">${escapeHtml(meta.zh)}・精熟 ${mastered} / ${topicWords.length} 字</p>
+                </div>
+                <span class="text-sm font-extrabold text-emerald-600">${pct}%</span>
+              </div>
+              <div class="w-full h-2 bg-ivory-deep rounded-full overflow-hidden">
+                <div class="h-full bg-emerald-500 rounded-full transition-all duration-500" style="width:${pct}%"></div>
+              </div>
+              <div class="grid grid-cols-2 gap-2">
+                <button onclick="startTopicReview('${escapeJsStr(meta.key)}')" class="min-h-[42px] rounded-xl bg-oxford text-white text-xs font-bold active:scale-[0.98] transition shadow-sm">
+                  🗂 複習此主題字卡
+                </button>
+                <button onclick="startTopicQuiz('${escapeJsStr(meta.key)}')" class="min-h-[42px] rounded-xl bg-oxford-light text-oxford border border-oxford/20 text-xs font-bold active:scale-[0.98] transition">
+                  📝 測驗此主題
+                </button>
+              </div>
+            </div>
+
+            <!-- ✨ PROMINENT GEMINI AI EXPANSION PANEL -->
+            <div class="bg-gradient-to-br from-[#FFFDF9] to-[#FDF2F4] rounded-2xl p-4 border-2 border-oxford/25 shadow-card space-y-3">
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <h3 class="text-sm font-extrabold text-oxford flex items-center gap-1.5">
+                    <span>✨ AI 載入更多牛津單字</span>
+                  </h3>
+                  <p class="text-[11px] text-ink-muted mt-0.5">即時生成不重複的 Oxford 3000/5000 單字，自動附音標、搭配詞與例句</p>
+                </div>
+              </div>
+
+              <!-- Count Pills -->
+              <div class="grid grid-cols-3 gap-1.5">
+                ${[15, 25, 40].map(n => `
+                  <button onclick="setAIPanelOption('count', ${n})" ${ai.loading ? 'disabled' : ''}
+                    class="min-h-[36px] rounded-xl text-xs font-bold border transition ${ai.count === n ? 'bg-oxford text-white border-oxford shadow-sm' : 'bg-white text-ink border-ivory-border hover:border-oxford/40'}">
+                    +${n} 字
+                  </button>
+                `).join('')}
+              </div>
+
+              <!-- CEFR & Sub-topic Selectors -->
+              <div class="grid grid-cols-2 gap-2">
+                <div>
+                  <label class="block text-[10px] font-bold text-ink-muted mb-1">CEFR 等級</label>
+                  <select onchange="setAIPanelOption('level', this.value)" ${ai.loading ? 'disabled' : ''}
+                    class="w-full h-9 px-2.5 rounded-xl bg-white border border-ivory-border text-xs font-semibold text-ink">
+                    <option value="ALL" ${ai.level === 'ALL' ? 'selected' : ''}>全部 (A2–C1)</option>
+                    <option value="B1" ${ai.level === 'B1' ? 'selected' : ''}>B1 中級</option>
+                    <option value="B2" ${ai.level === 'B2' ? 'selected' : ''}>B2 中高級</option>
+                    <option value="C1" ${ai.level === 'C1' ? 'selected' : ''}>C1 高級</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-[10px] font-bold text-ink-muted mb-1">牛津次主題</label>
+                  <select onchange="setAIPanelOption('subtopic', this.value)" ${ai.loading ? 'disabled' : ''}
+                    class="w-full h-9 px-2.5 rounded-xl bg-white border border-ivory-border text-xs font-semibold text-ink">
+                    <option value="ALL" ${ai.subtopic === 'ALL' ? 'selected' : ''}>全部次主題</option>
+                    ${meta.subs.map(s => `<option value="${escapeHtml(s)}" ${ai.subtopic === s ? 'selected' : ''}>${escapeHtml(s)}</option>`).join('')}
+                  </select>
+                </div>
+              </div>
+
+              ${ai.errorMsg ? `<div class="p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-xs font-semibold text-rose-700">${escapeHtml(ai.errorMsg)}</div>` : ''}
+
+              <button onclick="triggerTopicAIExpand('${escapeJsStr(meta.key)}')" ${ai.loading ? 'disabled' : ''}
+                class="w-full min-h-[46px] rounded-xl ${ai.loading ? 'bg-oxford/70 cursor-wait' : 'bg-oxford hover:bg-oxford-dark active:scale-[0.98]'} text-white text-xs font-extrabold shadow-md flex items-center justify-center gap-2 transition">
+                ${ai.loading
+                  ? `<svg class="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path></svg><span>${escapeHtml(ai.statusMsg)}</span>`
+                  : `<span>✨ 立即 AI 擴充 +${ai.count} 個「${escapeHtml(meta.key)}」單字</span>`
+                }
+              </button>
+            </div>
+
+            <!-- In-Topic Search + CEFR Filter + Subtopic Filter -->
+            <div class="space-y-2">
+              <div class="relative">
+                <input id="topic-search-input" type="search" value="${escapeHtml(appState.searchQuery)}"
+                  oninput="handleSearchInput(this.value)"
+                  placeholder="在 ${escapeHtml(meta.key)} 內搜尋單字、中文或搭配詞..."
+                  class="w-full h-10 pl-9 pr-8 rounded-xl bg-white border border-ivory-border text-xs text-ink focus:outline-none focus:ring-2 focus:ring-oxford/30" />
+                <svg class="w-4 h-4 text-ink-subtle absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
+                ${q ? `<button onclick="clearSearch()" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs text-ink-muted">✕</button>` : ''}
+              </div>
+
+              <!-- CEFR Filter Pills -->
+              <div class="flex items-center gap-1.5 overflow-x-auto pb-0.5">
+                ${['ALL', 'A2', 'B1', 'B2', 'C1'].map(lvl => `
+                  <button onclick="setCEFRFilter('${lvl}')"
+                    class="px-3 py-1.5 rounded-full text-[11px] font-bold shrink-0 border transition ${appState.cefrFilter === lvl ? 'bg-ink text-white border-ink' : 'bg-white text-ink-muted border-ivory-border'}">
+                    ${lvl === 'ALL' ? '全部等級' : lvl}
+                  </button>
+                `).join('')}
+              </div>
+
+              <!-- Sub-topic Filter Pills -->
+              <div class="flex items-center gap-1.5 overflow-x-auto pb-1">
+                <button onclick="setSubtopicFilter('ALL')"
+                  class="px-2.5 py-1 rounded-lg text-[11px] font-semibold shrink-0 border transition ${appState.subtopicFilter === 'ALL' ? 'bg-oxford-light text-oxford border-oxford/30' : 'bg-white text-ink-muted border-ivory-border'}">
+                  全部次主題
+                </button>
+                ${meta.subs.map(s => `
+                  <button onclick="setSubtopicFilter('${escapeJsStr(s)}')"
+                    class="px-2.5 py-1 rounded-lg text-[11px] font-semibold shrink-0 border transition ${appState.subtopicFilter === s ? 'bg-oxford-light text-oxford border-oxford/30' : 'bg-white text-ink-muted border-ivory-border'}">
+                    ${escapeHtml(s)}
+                  </button>
+                `).join('')}
+              </div>
+            </div>
+
+            <!-- Full Word Detail Cards List -->
+            <div class="space-y-3">
+              ${filtered.length
+                ? filtered.map(w => renderRichWordCard(w, false)).join('')
+                : `<div class="bg-white rounded-2xl p-6 text-center border border-ivory-border">
+                     <p class="text-sm font-bold text-ink">目前篩選條件下沒有單字</p>
+                     <p class="text-xs text-ink-muted mt-1">試著切換等級或點擊上方「✨ AI 載入更多牛津單字」即時生成！</p>
+                   </div>`
+              }
+            </div>
+          </div>
+        `;
+        restoreSearchFocus();
+        return;
+      }
+
+      // ==================== 18 TOPICS OVERVIEW + GLOBAL SEARCH ====================
+      const filteredGlobal = (q || appState.cefrFilter !== 'ALL')
+        ? allWords.filter(w => {
+            if (appState.cefrFilter !== 'ALL' && w.level !== appState.cefrFilter) return false;
+            if (!q) return true;
+            return w.word.toLowerCase().includes(q) ||
+              w.zh.toLowerCase().includes(q) ||
+              w.topic.toLowerCase().includes(q) ||
+              w.collocations.some(c => c.en.toLowerCase().includes(q) || c.zh.toLowerCase().includes(q));
+          })
+        : [];
+
+      const totalCount = allWords.length;
+      const learnedCount = allWords.filter(w => getSRS(w.id).reps > 0).length;
+      const masteredCount = allWords.filter(w => getSRS(w.id).level >= 4).length;
+      const dueCount = allWords.filter(w => isWordDue(w.id)).length;
+
+      container.innerHTML = `
+        <div class="space-y-3.5">
+          <!-- Global Search Bar -->
+          <div class="relative">
+            <svg class="w-4 h-4 text-ink-subtle absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+            </svg>
+            <input id="topic-search-input" type="search" value="${escapeHtml(appState.searchQuery)}"
+              oninput="handleSearchInput(this.value)"
+              placeholder="搜尋英文單字、中文解釋或 Collocation..."
+              class="w-full h-11 pl-10 pr-9 rounded-2xl bg-white border border-ivory-border shadow-sm text-sm text-ink placeholder:text-ink-subtle focus:outline-none focus:ring-2 focus:ring-oxford/30 focus:border-oxford" />
+            ${q ? `<button onclick="clearSearch()" class="absolute right-2.5 top-1/2 -translate-y-1/2 w-7 h-7 flex items-center justify-center text-ink-muted hover:text-ink">✕</button>` : ''}
+          </div>
+
+          <!-- CEFR Level Filter Pills -->
+          <div class="flex items-center gap-1.5 overflow-x-auto pb-0.5">
+            ${['ALL', 'A2', 'B1', 'B2', 'C1'].map(lvl => `
+              <button onclick="setCEFRFilter('${lvl}')"
+                class="px-3 py-1.5 rounded-full text-xs font-bold shrink-0 border transition ${appState.cefrFilter === lvl ? 'bg-oxford text-white border-oxford shadow-sm' : 'bg-white text-ink-muted border-ivory-border'}">
+                ${lvl === 'ALL' ? '全部等級' : lvl}
+              </button>
+            `).join('')}
+          </div>
+
+          ${(q || appState.cefrFilter !== 'ALL') ? `
+            <!-- Filtered Global Search Cards -->
+            <div class="space-y-3">
+              <div class="flex items-center justify-between px-1">
+                <span class="text-xs font-bold text-ink-muted">符合條件：共 ${filteredGlobal.length} 個單字</span>
+                <button onclick="clearSearch(); setCEFRFilter('ALL')" class="text-xs font-bold text-oxford">重設篩選</button>
+              </div>
+              ${filteredGlobal.length
+                ? filteredGlobal.slice(0, 60).map(w => renderRichWordCard(w, true)).join('')
+                : `<div class="bg-white rounded-2xl p-8 text-center border border-ivory-border">
+                     <p class="text-sm font-bold text-ink">找不到符合條件的單字</p>
+                     <p class="text-xs text-ink-muted mt-1">可點擊下方「擴充/管理」貼上單字讓 AI 自動生成！</p>
+                   </div>`
+              }
+            </div>
+          ` : `
+            <!-- Quick Overview Hero Card -->
+            <div class="bg-white rounded-2xl p-4 border border-ivory-border shadow-card flex items-center justify-between gap-3">
+              <div>
+                <p class="text-[10px] font-extrabold uppercase tracking-wider text-oxford">Oxford 3000 / 5000 Topics</p>
+                <h2 class="text-base font-extrabold text-ink mt-0.5">18 大官方主題字庫</h2>
+                <p class="text-xs text-ink-muted mt-1">已載入 <strong class="text-ink">${totalCount}</strong> 字・已學 <strong class="text-ink">${learnedCount}</strong>・精熟 <strong class="text-emerald-600">${masteredCount}</strong></p>
+              </div>
+              <button onclick="switchTab('review')"
+                class="shrink-0 min-h-[46px] px-3.5 rounded-xl ${dueCount > 0 ? 'bg-amber-500' : 'bg-oxford'} text-white text-xs font-extrabold shadow-sm active:scale-95 transition flex flex-col items-center justify-center leading-tight">
+                <span>${dueCount > 0 ? `待複習 ${dueCount}` : '開始複習'}</span>
+                <span class="text-[10px] font-medium opacity-90">SM-2 字卡</span>
+              </button>
+            </div>
+
+            <!-- 18 Oxford Topic Rows -->
+            <div class="space-y-2.5">
+              ${TOPICS_META.map(topic => {
+                const tWords = allWords.filter(w => w.topic === topic.key);
+                const mastered = tWords.filter(w => getSRS(w.id).level >= 4).length;
+                const due = tWords.filter(w => isWordDue(w.id)).length;
+                const pct = tWords.length ? Math.round((mastered / tWords.length) * 100) : 0;
+
+                return `
+                  <button onclick="openTopicDetail('${escapeJsStr(topic.key)}')"
+                    class="w-full text-left bg-white hover:bg-oxford-light/35 active:scale-[0.99] rounded-2xl p-3.5 border border-ivory-border shadow-card transition flex items-center gap-3">
+                    <div class="w-11 h-11 rounded-xl bg-ivory-deep flex items-center justify-center text-xl shrink-0">
+                      ${topic.icon}
+                    </div>
+                    <div class="flex-1 min-w-0">
+                      <div class="flex items-center justify-between gap-2">
+                        <h3 class="text-[15px] font-extrabold text-ink truncate">${escapeHtml(topic.key)}</h3>
+                        <div class="flex items-center gap-1.5 shrink-0">
+                          ${due > 0 ? `<span class="px-1.5 py-0.5 rounded-md bg-amber-100 text-amber-800 text-[10px] font-bold">${due} 到期</span>` : ''}
+                          <span class="px-2 py-0.5 rounded-full bg-ivory-deep text-ink text-[11px] font-bold">${tWords.length} 字</span>
+                        </div>
+                      </div>
+                      <p class="text-[11px] text-ink-muted truncate mt-0.5">${escapeHtml(topic.zh)} · ${escapeHtml(topic.subs.slice(0, 3).join(' / '))}</p>
+                      <div class="flex items-center gap-2 mt-2">
+                        <div class="flex-1 h-1.5 bg-ivory-deep rounded-full overflow-hidden">
+                          <div class="h-full ${pct >= 80 ? 'bg-emerald-500' : 'bg-oxford'} rounded-full transition-all duration-500" style="width:${pct}%"></div>
+                        </div>
+                        <span class="text-[10px] font-bold ${mastered > 0 ? 'text-emerald-600' : 'text-ink-subtle'} shrink-0">精熟 ${pct}%</span>
+                      </div>
+                    </div>
+                    <svg class="w-4 h-4 text-ink-subtle shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" /></svg>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+          `}
+        </div>
+      `;
+      restoreSearchFocus();
+    }
+
+    /** Rich Inline Word Detail Card: word, pos, CEFR, IPA, zh, mastery dot, speaker, 3 clickable collocations, 2 highlighted clickable examples */
+    function renderRichWordCard(w, showTopicBadge) {
+      const m = getMasteryDot(w.id);
+      const s = getSRS(w.id);
+      const safeWordJs = escapeJsStr(w.word);
+
+      return `
+        <article class="bg-white rounded-2xl p-4 border ${w.isNew ? 'border-oxford/50 ring-2 ring-oxford/10' : 'border-ivory-border'} shadow-card space-y-3">
+          <!-- Top Row: Word, POS, CEFR, NEW, Mastery Dot & Speaker -->
+          <div class="flex items-start justify-between gap-2.5">
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center flex-wrap gap-1.5">
+                <span class="w-2.5 h-2.5 rounded-full ${m.color} shrink-0" title="${m.label}"></span>
+                <h3 class="text-lg font-extrabold text-ink tracking-tight">${escapeHtml(w.word)}</h3>
+                <span class="text-xs italic text-ink-muted">${escapeHtml(w.pos)}</span>
+                <span class="px-1.5 py-0.5 rounded-md bg-oxford-light text-oxford text-[10px] font-extrabold">${escapeHtml(w.level)}</span>
+                ${w.isNew ? `<span class="px-1.5 py-0.5 rounded-md bg-emerald-600 text-white text-[10px] font-extrabold tracking-wide">NEW</span>` : ''}
+              </div>
+              <div class="flex items-center flex-wrap gap-2 mt-0.5">
+                <span class="text-xs font-mono text-ink-muted">${escapeHtml(w.ipa)}</span>
+                <span class="text-[11px] text-ink-subtle">· ${escapeHtml(w.subtopic || '')}</span>
+                ${showTopicBadge ? `<span class="px-1.5 py-0.5 rounded bg-ivory-deep text-[10px] font-semibold text-ink-muted">${escapeHtml(w.topic)}</span>` : ''}
+              </div>
+              <p class="text-[15px] font-bold text-ink mt-1.5">${escapeHtml(w.zh)}</p>
+            </div>
+
+            <div class="flex flex-col items-end gap-1.5 shrink-0">
+              <button onclick="speakText('${safeWordJs}', this)" aria-label="播放單字發音"
+                class="w-10 h-10 rounded-xl bg-oxford text-white shadow-sm hover:bg-oxford-dark active:scale-95 flex items-center justify-center transition">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+                </svg>
+              </button>
+              <button onclick="toggleQuickMastered('${w.id}')"
+                class="px-2 py-0.5 rounded-full text-[10px] font-bold ${m.pill} hover:opacity-80 transition">
+                ${s.level >= 4 ? '✓ ' + m.label : m.label}
+              </button>
+            </div>
+          </div>
+
+          <!-- 3 Clickable Collocation Pills -->
+          <div>
+            <p class="text-[10px] font-extrabold uppercase tracking-wider text-oxford mb-1.5">Collocations 常用搭配（點擊發音）</p>
+            <div class="flex flex-wrap gap-1.5">
+              ${w.collocations.map(c => `
+                <button onclick="speakText('${escapeJsStr(c.en)}', this)"
+                  class="text-left px-2.5 py-1.5 rounded-xl bg-ivory hover:bg-oxford-light/70 active:scale-[0.98] border border-ivory-border transition">
+                  <span class="text-xs font-bold text-ink">${highlightWord(c.en, w.word)}</span>
+                  <span class="text-[11px] text-ink-muted ml-1">${escapeHtml(c.zh)}</span>
+                  <span class="text-[10px] text-oxford ml-1">🔊</span>
+                </button>
+              `).join('')}
+            </div>
+          </div>
+
+          <!-- 2 Practical Bilingual Example Sentences (Target Word Highlighted in Oxford Red) -->
+          <div class="space-y-1.5 pt-1 border-t border-ivory-deep">
+            ${w.examples.map((ex, i) => `
+              <div onclick="speakText('${escapeJsStr(ex.en)}', this)"
+                class="p-2.5 rounded-xl bg-ivory/60 hover:bg-oxford-light/40 cursor-pointer transition flex items-start justify-between gap-2">
+                <div class="flex-1 min-w-0">
+                  <p class="text-xs text-ink leading-relaxed"><span class="font-bold text-ink-subtle mr-1">${i + 1}.</span>${highlightWord(ex.en, w.word)}</p>
+                  <p class="text-[11px] text-ink-muted mt-0.5 leading-relaxed">${escapeHtml(ex.zh)}</p>
+                </div>
+                <span class="w-7 h-7 rounded-lg bg-white border border-ivory-border text-oxford flex items-center justify-center shrink-0 mt-0.5 text-xs">🔊</span>
+              </div>
+            `).join('')}
+          </div>
+        </article>
+      `;
+    }
+
+    function restoreSearchFocus() {
+      if (appState.searchQuery.trim()) {
+        const inp = document.getElementById('topic-search-input');
+        if (inp) {
+          inp.focus();
+          inp.setSelectionRange(inp.value.length, inp.value.length);
+        }
+      }
+    }
+
+    function handleSearchInput(val) {
+      appState.searchQuery = val;
+      renderTopicsTab(document.getElementById('main-content'));
+    }
+    function clearSearch() {
+      appState.searchQuery = '';
+      renderTopicsTab(document.getElementById('main-content'));
+    }
+    function setCEFRFilter(lvl) {
+      appState.cefrFilter = lvl;
+      renderTopicsTab(document.getElementById('main-content'));
+    }
+    function setSubtopicFilter(sub) {
+      appState.subtopicFilter = sub;
+      renderTopicsTab(document.getElementById('main-content'));
+    }
+    function setAIPanelOption(key, val) {
+      appState.aiPanel[key] = val;
+      appState.aiPanel.errorMsg = '';
+      renderTopicsTab(document.getElementById('main-content'));
+    }
+    function openTopicDetail(topicKey) {
+      appState.selectedTopic = topicKey;
+      appState.searchQuery = '';
+      appState.cefrFilter = 'ALL';
+      appState.subtopicFilter = 'ALL';
+      appState.aiPanel.subtopic = 'ALL';
+      appState.aiPanel.errorMsg = '';
+      renderTopicsTab(document.getElementById('main-content'));
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+    function exitTopicDetail() {
+      appState.selectedTopic = null;
+      appState.searchQuery = '';
+      appState.cefrFilter = 'ALL';
+      appState.subtopicFilter = 'ALL';
+      renderTopicsTab(document.getElementById('main-content'));
+    }
+    function toggleQuickMastered(wordId) {
+      const s = getSRS(wordId);
+      if (s.level >= 4) {
+        updateSRS(wordId, 'again');
+        showToast('已移回待複習排程');
+      } else {
+        appState.srs[wordId] = {
+          level: 4,
+          ease: Math.max(2.5, s.ease),
+          intervalDays: 14,
+          lastReview: Date.now(),
+          nextReview: Date.now() + 14 * DAY_MS,
+          reps: Math.max(1, s.reps + 1),
+          correct: s.correct + 1,
+          wrong: s.wrong
+        };
+        logActivity();
+        saveState();
+        updateHeaderAndBadges();
+        showToast('已標記為精熟單字 (Lv.4)');
+      }
+      renderTopicsTab(document.getElementById('main-content'));
+    }
+    function startTopicReview(topicKey) {
+      appState.review.topicFilter = topicKey;
+      appState.review.modeFilter = 'SMART';
+      switchTab('review');
+    }
+    function startTopicQuiz(topicKey) {
+      appState.quiz.scope = topicKey;
+      appState.quiz.phase = 'setup';
+      switchTab('quiz');
+    }
+
+    /***************************************************************************
+     * 9. TAB 2: SM-2 SPACED REPETITION FLASHCARDS
+     ***************************************************************************/
+    function buildReviewQueue() {
+      const words = getAllWords();
+      const tFilter = appState.review.topicFilter;
+      const mFilter = appState.review.modeFilter;
+      const pool = tFilter === 'ALL' ? words : words.filter(w => w.topic === tFilter);
+
+      const due = pool.filter(w => isWordDue(w.id)).sort((a, b) => getSRS(a.id).nextReview - getSRS(b.id).nextReview);
+      const weak = pool.filter(w => {
+        const s = getSRS(w.id);
+        return s.wrong > 0 || (s.reps > 0 && s.level < 2);
+      }).sort((a, b) => getSRS(b.id).wrong - getSRS(a.id).wrong);
+      const fresh = pool.filter(w => getSRS(w.id).reps === 0);
+
+      let queue = [];
+      if (mFilter === 'DUE') queue = due;
+      else if (mFilter === 'WEAK') queue = weak;
+      else {
+        const seen = new Set();
+        [...due, ...weak, ...fresh.slice(0, 15)].forEach(w => {
+          if (!seen.has(w.id)) { seen.add(w.id); queue.push(w); }
+        });
+      }
+
+      appState.review.queue = queue.map(w => w.id);
+      appState.review.index = 0;
+      appState.review.revealed = false;
+      appState.review.hintShown = false;
+      appState.review.completedCount = 0;
+    }
+
+    function changeReviewFilter(topicVal, modeVal) {
+      if (topicVal !== null) appState.review.topicFilter = topicVal;
+      if (modeVal !== null) appState.review.modeFilter = modeVal;
+      buildReviewQueue();
+      renderReviewTab(document.getElementById('main-content'));
+    }
+
+    function rateFlashcard(rating) {
+      stopSpeaking();
+      const wordId = appState.review.queue[appState.review.index];
+      if (!wordId) return;
+      updateSRS(wordId, rating);
+
+      if (rating === 'again' && appState.review.queue.length > 1) {
+        appState.review.queue.push(wordId);
+        showToast('已排入 10 分鐘後重溫，本輪稍後再次出現');
+      }
+
+      appState.review.completedCount++;
+      appState.review.index++;
+      appState.review.revealed = false;
+      appState.review.hintShown = false;
+      renderReviewTab(document.getElementById('main-content'));
+    }
+
+    function renderReviewTab(container) {
+      const r = appState.review;
+      const allWords = getAllWords();
+      const scopedPool = r.topicFilter === 'ALL' ? allWords : allWords.filter(w => w.topic === r.topicFilter);
+      const dueInScope = scopedPool.filter(w => isWordDue(w.id)).length;
+
+      const filterCard = `
+        <div class="bg-white rounded-2xl p-3 border border-ivory-border shadow-card space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <select onchange="changeReviewFilter(this.value, null)"
+              class="flex-1 h-10 px-3 rounded-xl bg-ivory border border-ivory-border text-xs font-bold text-ink">
+              <option value="ALL" ${r.topicFilter === 'ALL' ? 'selected' : ''}>全部 18 大主題 (${allWords.length} 字)</option>
+              ${TOPICS_META.map(t => `<option value="${escapeHtml(t.key)}" ${r.topicFilter === t.key ? 'selected' : ''}>${escapeHtml(t.key)} (${escapeHtml(t.zh)})</option>`).join('')}
+            </select>
+            <span class="px-2.5 py-2 rounded-xl ${dueInScope > 0 ? 'bg-amber-100 text-amber-800' : 'bg-emerald-50 text-emerald-700'} text-[11px] font-extrabold shrink-0">
+              今日到期 ${dueInScope}
+            </span>
+          </div>
+          <div class="grid grid-cols-3 gap-1.5">
+            ${[
+              { id: 'SMART', label: '智能排程' },
+              { id: 'DUE', label: '僅到期複習' },
+              { id: 'WEAK', label: '錯題強化' }
+            ].map(m => `
+              <button onclick="changeReviewFilter(null, '${m.id}')"
+                class="min-h-[38px] rounded-xl text-xs font-bold transition ${r.modeFilter === m.id ? 'bg-oxford text-white shadow-sm' : 'bg-ivory text-ink-muted'}">
+                ${m.label}
+              </button>
+            `).join('')}
+          </div>
+        </div>
+      `;
+
+      const currentId = r.queue[r.index];
+      const w = currentId ? getWordById(currentId) : null;
+
+      if (!w) {
+        container.innerHTML = `
+          <div class="space-y-4">
+            ${filterCard}
+            <div class="bg-white rounded-3xl p-8 border border-ivory-border shadow-card text-center space-y-4">
+              <div class="w-16 h-16 rounded-full bg-emerald-50 text-emerald-600 mx-auto flex items-center justify-center text-3xl">🎉</div>
+              <div>
+                <h2 class="text-lg font-extrabold text-ink">${r.completedCount > 0 ? '太棒了！本輪複習完成' : '目前沒有待複習單字'}</h2>
+                <p class="text-xs text-ink-muted mt-1 leading-relaxed">
+                  ${r.completedCount > 0
+                    ? `您剛剛完成了 ${r.completedCount} 張 SM-2 間隔重複字卡，記憶曲線已即時更新！`
+                    : '請切換「智能排程」學習新單字，或到主題頁用 AI 載入更多牛津單字。'}
+                </p>
+              </div>
+              <div class="grid grid-cols-2 gap-2.5">
+                <button onclick="changeReviewFilter('ALL', 'SMART')" class="min-h-[46px] rounded-xl bg-oxford text-white text-xs font-bold active:scale-95 transition">再來一組字卡</button>
+                <button onclick="switchTab('curve')" class="min-h-[46px] rounded-xl bg-ivory-deep text-ink text-xs font-bold active:scale-95 transition">查看學習曲線</button>
+              </div>
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      const m = getMasteryDot(w.id);
+      const pct = Math.round((r.index / Math.max(1, r.queue.length)) * 100);
+      const safeWordJs = escapeJsStr(w.word);
+
+      container.innerHTML = `
+        <div class="space-y-3.5">
+          ${filterCard}
+
+          <div class="px-1">
+            <div class="flex items-center justify-between text-xs font-bold text-ink-muted mb-1">
+              <span>SM-2 複習進度</span>
+              <span>${r.index + 1} / ${r.queue.length}</span>
+            </div>
+            <div class="w-full h-1.5 bg-ivory-border rounded-full overflow-hidden">
+              <div class="h-full bg-oxford rounded-full transition-all duration-300" style="width:${pct}%"></div>
+            </div>
+          </div>
+
+          <!-- Flip Flashcard -->
+          <div class="bg-white rounded-3xl border border-ivory-border shadow-card overflow-hidden">
+            <div class="px-5 pt-4 pb-2 flex items-center justify-between gap-2">
+              <span class="px-2.5 py-0.5 rounded-md bg-ivory-deep text-[11px] font-bold text-ink-muted">${escapeHtml(w.topic)} · ${escapeHtml(w.subtopic || '')}</span>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <span class="px-1.5 py-0.5 rounded-md bg-oxford-light text-oxford text-[10px] font-extrabold">${escapeHtml(w.level)}</span>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${m.pill}">${m.label}</span>
+              </div>
+            </div>
+
+            <!-- Front Face -->
+            <div class="px-5 py-6 text-center">
+              <h2 class="text-3xl font-extrabold text-ink tracking-tight">${escapeHtml(w.word)}</h2>
+              <p class="text-sm text-ink-muted mt-1"><span class="italic mr-1.5">${escapeHtml(w.pos)}</span><span class="font-mono">${escapeHtml(w.ipa)}</span></p>
+
+              <div class="mt-5 flex items-center justify-center gap-2">
+                <button onclick="speakText('${safeWordJs}', this)"
+                  class="min-h-[44px] px-5 rounded-full bg-oxford text-white text-xs font-bold shadow-sm hover:bg-oxford-dark active:scale-95 flex items-center gap-1.5 transition">
+                  🔊 聽發音 (${appState.settings.accent === 'en-US' ? 'US' : 'UK'})
+                </button>
+                ${!r.revealed ? `
+                  <button onclick="appState.review.hintShown = !appState.review.hintShown; renderReviewTab(document.getElementById('main-content'))"
+                    class="min-h-[44px] px-4 rounded-full bg-ivory-deep text-ink text-xs font-bold active:scale-95 transition">
+                    ${r.hintShown ? '隱藏提示' : '💡 搭配提示'}
+                  </button>
+                ` : ''}
+              </div>
+
+              ${!r.revealed && r.hintShown && w.collocations[0] ? `
+                <div class="mt-4 p-3 rounded-2xl bg-amber-50 border border-amber-200 text-left">
+                  <p class="text-[11px] font-bold text-amber-800">Collocation 提示：</p>
+                  <p class="text-sm font-bold text-ink mt-0.5">${highlightWord(w.collocations[0].en, w.word)}</p>
+                </div>
+              ` : ''}
+            </div>
+
+            ${!r.revealed ? `
+              <div class="px-5 pb-5">
+                <button onclick="appState.review.revealed = true; renderReviewTab(document.getElementById('main-content'))"
+                  class="w-full min-h-[52px] rounded-2xl bg-ink text-white text-sm font-extrabold shadow-md hover:bg-slate-800 active:scale-[0.98] transition">
+                  翻面查看釋義、Collocation 與例句
+                </button>
+              </div>
+            ` : `
+              <!-- Back Face -->
+              <div class="px-5 pb-5 pt-4 border-t border-ivory-border bg-ivory/70 space-y-4">
+                <div class="text-center bg-white rounded-2xl p-3.5 border border-ivory-border">
+                  <p class="text-[10px] font-bold text-ink-subtle uppercase">繁體中文釋義</p>
+                  <p class="text-lg font-extrabold text-ink mt-0.5">${escapeHtml(w.zh)}</p>
+                </div>
+
+                <div>
+                  <p class="text-[11px] font-extrabold uppercase tracking-wider text-oxford mb-2">Collocations（點擊發音）</p>
+                  <div class="space-y-1.5">
+                    ${w.collocations.map(c => `
+                      <button onclick="speakText('${escapeJsStr(c.en)}', this)"
+                        class="w-full text-left bg-white rounded-xl px-3 py-2.5 border border-ivory-border flex items-center justify-between gap-2 hover:border-oxford/40 transition">
+                        <div class="min-w-0">
+                          <p class="text-xs font-bold text-ink">${highlightWord(c.en, w.word)}</p>
+                          <p class="text-[11px] text-ink-muted">${escapeHtml(c.zh)}</p>
+                        </div>
+                        <span class="text-oxford text-xs shrink-0">🔊</span>
+                      </button>
+                    `).join('')}
+                  </div>
+                </div>
+
+                <div>
+                  <p class="text-[11px] font-extrabold uppercase tracking-wider text-ink-muted mb-2">情境例句（點擊發音）</p>
+                  <div class="space-y-2">
+                    ${w.examples.map(ex => `
+                      <div onclick="speakText('${escapeJsStr(ex.en)}', this)"
+                        class="bg-white rounded-xl p-3 border border-ivory-border cursor-pointer hover:border-oxford/40 transition">
+                        <p class="text-xs text-ink leading-relaxed">${highlightWord(ex.en, w.word)} <span class="text-oxford ml-1">🔊</span></p>
+                        <p class="text-[11px] text-ink-muted mt-1">${escapeHtml(ex.zh)}</p>
+                      </div>
+                    `).join('')}
+                  </div>
+                </div>
+              </div>
+            `}
+          </div>
+
+          ${r.revealed ? `
+            <div class="space-y-1.5">
+              <p class="text-center text-[11px] font-semibold text-ink-muted">請依記憶回想順暢度評分（自動排程下次複習）</p>
+              <div class="grid grid-cols-4 gap-2">
+                <button onclick="rateFlashcard('again')" class="min-h-[58px] rounded-2xl bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 active:scale-95 transition flex flex-col items-center justify-center">
+                  <span class="text-xs font-extrabold">忘記</span>
+                  <span class="text-[10px] opacity-80 mt-0.5">${previewIntervalLabel(w.id, 'again')}</span>
+                </button>
+                <button onclick="rateFlashcard('hard')" class="min-h-[58px] rounded-2xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-700 active:scale-95 transition flex flex-col items-center justify-center">
+                  <span class="text-xs font-extrabold">模糊</span>
+                  <span class="text-[10px] opacity-80 mt-0.5">${previewIntervalLabel(w.id, 'hard')}</span>
+                </button>
+                <button onclick="rateFlashcard('good')" class="min-h-[58px] rounded-2xl bg-sky-50 hover:bg-sky-100 border border-sky-200 text-sky-700 active:scale-95 transition flex flex-col items-center justify-center">
+                  <span class="text-xs font-extrabold">記得</span>
+                  <span class="text-[10px] opacity-80 mt-0.5">${previewIntervalLabel(w.id, 'good')}</span>
+                </button>
+                <button onclick="rateFlashcard('easy')" class="min-h-[58px] rounded-2xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-700 active:scale-95 transition flex flex-col items-center justify-center">
+                  <span class="text-xs font-extrabold">超熟</span>
+                  <span class="text-[10px] opacity-80 mt-0.5">${previewIntervalLabel(w.id, 'easy')}</span>
+                </button>
+              </div>
+            </div>
+          ` : ''}
+        </div>
+      `;
+    }
+
+    /***************************************************************************
+     * 10. TAB 3: MULTI-MODE INTERACTIVE QUIZZES (4 MODES + MISTAKE BANK)
+     ***************************************************************************/
+    function shuffleArray(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function setQuizOption(key, val) {
+      appState.quiz[key] = val;
+      renderQuizTab(document.getElementById('main-content'));
+    }
+
+    function startQuiz(customWordIds = null) {
+      const allWords = getAllWords();
+      let pool = [];
+
+      if (Array.isArray(customWordIds) && customWordIds.length > 0) {
+        pool = customWordIds.map(id => getWordById(id)).filter(Boolean);
+      } else if (appState.quiz.scope === 'WEAK') {
+        pool = allWords.filter(w => {
+          const s = getSRS(w.id);
+          return s.wrong > 0 || (s.reps > 0 && s.level < 3);
+        });
+        if (pool.length < 4) {
+          showToast('目前錯題不足 4 個，已自動混入其他單字補足題數', 'info');
+          const extras = shuffleArray(allWords.filter(w => !pool.some(p => p.id === w.id)));
+          pool = [...pool, ...extras.slice(0, Math.max(5, appState.quiz.count) - pool.length)];
+        }
+      } else if (appState.quiz.scope === 'ALL') {
+        pool = allWords;
+      } else {
+        pool = allWords.filter(w => w.topic === appState.quiz.scope);
+      }
+
+      if (!pool.length) {
+        showToast('此範圍尚無單字可測驗', 'error');
+        return;
+      }
+
+      const selected = shuffleArray(pool).slice(0, Math.min(appState.quiz.count, pool.length));
+      const mode = appState.quiz.mode;
+
+      const questions = selected.map(target => {
+        const others = allWords.filter(w => w.id !== target.id);
+        const samePos = shuffleArray(others.filter(w => w.pos === target.pos));
+        const rest = shuffleArray(others.filter(w => w.pos !== target.pos));
+        const distractors = [...samePos, ...rest].slice(0, 3);
+        const options = shuffleArray([target, ...distractors]);
+        const correctIdx = options.findIndex(o => o.id === target.id);
+
+        const col = target.collocations.find(c => buildWordRegex(target.word).test(c.en)) || target.collocations[0];
+        const ex = target.examples.find(e => buildWordRegex(target.word).test(e.en)) || target.examples[0];
+
+        return {
+          wordId: target.id,
+          mode,
+          collocation: col,
+          example: ex,
+          options: options.map(o => ({ id: o.id, word: o.word, pos: o.pos, zh: o.zh, ipa: o.ipa })),
+          correctIdx
+        };
+      });
+
+      appState.quiz.questions = questions;
+      appState.quiz.currentIndex = 0;
+      appState.quiz.answered = false;
+      appState.quiz.selectedIdx = -1;
+      appState.quiz.showClozeHint = false;
+      appState.quiz.results = [];
+      appState.quiz.phase = 'playing';
+
+      renderQuizTab(document.getElementById('main-content'));
+
+      if (mode === 'listening' && questions[0]) {
+        const w = getWordById(questions[0].wordId);
+        if (w) setTimeout(() => speakText(w.word), 250);
+      }
+    }
+
+    function submitQuizAnswer(idx) {
+      const qz = appState.quiz;
+      if (qz.answered) return;
+      const q = qz.questions[qz.currentIndex];
+      const ok = idx === q.correctIdx;
+
+      qz.answered = true;
+      qz.selectedIdx = idx;
+      qz.results.push({ wordId: q.wordId, correct: ok });
+
+      // Automatically update SRS and mistake tracking
+      updateSRS(q.wordId, ok ? 'good' : 'again');
+      renderQuizTab(document.getElementById('main-content'));
+    }
+
+    function nextQuizQuestion() {
+      stopSpeaking();
+      const qz = appState.quiz;
+      if (qz.currentIndex + 1 >= qz.questions.length) {
+        qz.phase = 'summary';
+        renderQuizTab(document.getElementById('main-content'));
+        return;
+      }
+      qz.currentIndex++;
+      qz.answered = false;
+      qz.selectedIdx = -1;
+      qz.showClozeHint = false;
+      renderQuizTab(document.getElementById('main-content'));
+
+      const nextQ = qz.questions[qz.currentIndex];
+      if (nextQ && nextQ.mode === 'listening') {
+        const w = getWordById(nextQ.wordId);
+        if (w) setTimeout(() => speakText(w.word), 250);
+      }
+    }
+
+    function retryMistakesQuiz() {
+      const missedIds = appState.quiz.results.filter(r => !r.correct).map(r => r.wordId);
+      if (missedIds.length) startQuiz(missedIds);
+    }
+
+    function renderQuizTab(container) {
+      const qz = appState.quiz;
+      const allWords = getAllWords();
+      const weakCount = allWords.filter(w => getSRS(w.id).wrong > 0).length;
+
+      // ---------- PHASE 1: SETUP ----------
+      if (qz.phase === 'setup') {
+        const modes = [
+          { id: 'collocation', title: 'Collocation 搭配填空', desc: '看道地搭配詞與中文語意，選出最正確核心單字', icon: '🧩' },
+          { id: 'listening', title: '聽音辨字測驗', desc: '自動播放單字語音，訓練聽覺即時反應與字義', icon: '🎧' },
+          { id: 'meaning', title: '字義配對測驗', desc: '看英文單字與音標，快速配對正確繁中釋義', icon: '📖' },
+          { id: 'cloze', title: '例句克漏字測驗', desc: '從真實語境句子挖空，檢驗上下文實戰力', icon: '✍️' }
+        ];
+
+        container.innerHTML = `
+          <div class="space-y-3.5">
+            <div class="bg-white rounded-2xl p-4 border border-ivory-border shadow-card">
+              <p class="text-[10px] font-extrabold uppercase tracking-wider text-oxford">Interactive Quiz Engine</p>
+              <h2 class="text-lg font-extrabold text-ink mt-0.5">四模式單字實戰測驗</h2>
+              <p class="text-xs text-ink-muted mt-1">每次作答都會即時連動記憶曲線與錯題庫，越測越準！</p>
+            </div>
+
+            <div class="bg-white rounded-2xl p-4 border border-ivory-border shadow-card space-y-3.5">
+              <div>
+                <label class="block text-xs font-bold text-ink mb-1.5">測驗範圍</label>
+                <select onchange="setQuizOption('scope', this.value)"
+                  class="w-full h-11 px-3 rounded-xl bg-ivory border border-ivory-border text-xs font-bold text-ink">
+                  <option value="ALL" ${qz.scope === 'ALL' ? 'selected' : ''}>全部 18 大主題 (${allWords.length} 字)</option>
+                  <option value="WEAK" ${qz.scope === 'WEAK' ? 'selected' : ''}>🎯 只測錯題 / 不熟單字 (${weakCount} 筆錯題)</option>
+                  ${TOPICS_META.map(t => {
+                    const cnt = allWords.filter(w => w.topic === t.key).length;
+                    return `<option value="${escapeHtml(t.key)}" ${qz.scope === t.key ? 'selected' : ''}>${escapeHtml(t.key)} — ${escapeHtml(t.zh)} (${cnt} 字)</option>`;
+                  }).join('')}
+                </select>
+              </div>
+
+              <div>
+                <label class="block text-xs font-bold text-ink mb-1.5">測驗題數</label>
+                <div class="grid grid-cols-3 gap-2">
+                  ${[5, 10, 15].map(n => `
+                    <button onclick="setQuizOption('count', ${n})"
+                      class="min-h-[42px] rounded-xl text-xs font-extrabold border transition ${qz.count === n ? 'bg-oxford text-white border-oxford shadow-sm' : 'bg-ivory text-ink border-ivory-border'}">
+                      ${n} 題
+                    </button>
+                  `).join('')}
+                </div>
+              </div>
+            </div>
+
+            <div class="space-y-2">
+              <p class="text-xs font-bold text-ink px-1">選擇測驗模式</p>
+              ${modes.map(m => `
+                <button onclick="setQuizOption('mode', '${m.id}')"
+                  class="w-full text-left p-3.5 rounded-2xl border transition flex items-center gap-3 ${qz.mode === m.id ? 'bg-oxford-light/80 border-oxford shadow-sm' : 'bg-white border-ivory-border shadow-card'}">
+                  <div class="w-11 h-11 rounded-xl ${qz.mode === m.id ? 'bg-oxford text-white' : 'bg-ivory-deep'} flex items-center justify-center text-xl shrink-0">
+                    ${m.icon}
+                  </div>
+                  <div class="flex-1 min-w-0">
+                    <p class="text-sm font-extrabold text-ink">${m.title}</p>
+                    <p class="text-xs text-ink-muted mt-0.5">${m.desc}</p>
+                  </div>
+                  <div class="w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 ${qz.mode === m.id ? 'border-oxford bg-oxford' : 'border-ivory-border'}">
+                    ${qz.mode === m.id ? '<span class="w-2 h-2 rounded-full bg-white"></span>' : ''}
+                  </div>
+                </button>
+              `).join('')}
+            </div>
+
+            <button onclick="startQuiz()"
+              class="w-full min-h-[52px] rounded-2xl bg-oxford text-white text-sm font-extrabold shadow-lg hover:bg-oxford-dark active:scale-[0.98] transition">
+              開始測驗 →
+            </button>
+          </div>
+        `;
+        return;
+      }
+
+      // ---------- PHASE 2: PLAYING ----------
+      if (qz.phase === 'playing') {
+        const q = qz.questions[qz.currentIndex];
+        const target = getWordById(q.wordId);
+        const total = qz.questions.length;
+        const pct = Math.round(((qz.currentIndex + (qz.answered ? 1 : 0)) / total) * 100);
+        const correctSoFar = qz.results.filter(r => r.correct).length;
+        const safeTargetJs = escapeJsStr(target.word);
+
+        let promptHtml = '';
+        if (q.mode === 'collocation') {
+          promptHtml = `
+            <span class="px-2.5 py-1 rounded-full bg-oxford-light text-oxford text-[11px] font-bold">Collocation 搭配填空</span>
+            <p class="text-xl font-extrabold text-ink mt-4 leading-relaxed">${qz.answered ? highlightWord(q.collocation.en, target.word) : maskWord(q.collocation.en, target.word)}</p>
+            <p class="text-sm text-ink-muted mt-2">中文提示：${escapeHtml(q.collocation.zh)}</p>
+          `;
+        } else if (q.mode === 'listening') {
+          promptHtml = `
+            <span class="px-2.5 py-1 rounded-full bg-oxford-light text-oxford text-[11px] font-bold">聽音辨字</span>
+            <div class="my-4 flex flex-col items-center">
+              <button onclick="speakText('${safeTargetJs}', this)"
+                class="w-20 h-20 rounded-full bg-oxford text-white shadow-lg hover:bg-oxford-dark active:scale-95 flex items-center justify-center transition">
+                <svg class="w-9 h-9" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" /></svg>
+              </button>
+              <p class="text-xs text-ink-muted mt-2">點擊重播發音（${appState.settings.accent === 'en-US' ? 'US' : 'UK'} ${appState.settings.rate}x）</p>
+              ${qz.answered ? `<p class="text-lg font-extrabold text-ink mt-2">${escapeHtml(target.word)} <span class="text-xs font-mono text-ink-muted">${escapeHtml(target.ipa)}</span></p>` : ''}
+            </div>
+          `;
+        } else if (q.mode === 'meaning') {
+          promptHtml = `
+            <span class="px-2.5 py-1 rounded-full bg-oxford-light text-oxford text-[11px] font-bold">字義配對</span>
+            <h3 class="text-3xl font-extrabold text-ink mt-4">${escapeHtml(target.word)}</h3>
+            <p class="text-sm text-ink-muted mt-1"><span class="italic mr-1.5">${escapeHtml(target.pos)}</span><span class="font-mono">${escapeHtml(target.ipa)}</span></p>
+            <button onclick="speakText('${safeTargetJs}', this)" class="mt-3 min-h-[36px] px-4 rounded-full bg-ivory-deep text-oxford text-xs font-bold">🔊 播放發音</button>
+          `;
+        } else {
+          promptHtml = `
+            <span class="px-2.5 py-1 rounded-full bg-oxford-light text-oxford text-[11px] font-bold">例句克漏字</span>
+            <p class="text-sm font-bold text-ink mt-4 leading-relaxed text-left">${qz.answered ? highlightWord(q.example.en, target.word) : maskWord(q.example.en, target.word)}</p>
+            <div class="mt-3 text-left">
+              ${qz.answered || qz.showClozeHint
+                ? `<p class="text-xs text-ink-muted bg-ivory rounded-xl p-2.5">${escapeHtml(q.example.zh)}</p>`
+                : `<button onclick="appState.quiz.showClozeHint = true; renderQuizTab(document.getElementById('main-content'))" class="text-xs font-bold text-oxford hover:underline">💡 顯示中文翻譯提示</button>`
+              }
+            </div>
+          `;
+        }
+
+        container.innerHTML = `
+          <div class="space-y-3.5">
+            <div class="flex items-center justify-between">
+              <button onclick="setQuizOption('phase', 'setup')" class="text-xs font-bold text-ink-muted hover:text-oxford">✕ 結束測驗</button>
+              <span class="text-xs font-extrabold text-ink">第 ${qz.currentIndex + 1} / ${total} 題・答對 ${correctSoFar}</span>
+            </div>
+            <div class="w-full h-2 bg-ivory-border rounded-full overflow-hidden">
+              <div class="h-full bg-oxford rounded-full transition-all duration-300" style="width:${pct}%"></div>
+            </div>
+
+            <div class="bg-white rounded-3xl p-5 border border-ivory-border shadow-card text-center">
+              ${promptHtml}
+            </div>
+
+            <div class="space-y-2">
+              ${q.options.map((opt, idx) => {
+                let cls = 'bg-white border-ivory-border text-ink hover:border-oxford/50';
+                if (qz.answered) {
+                  if (idx === q.correctIdx) cls = 'bg-emerald-50 border-emerald-500 text-emerald-900 ring-2 ring-emerald-500/20';
+                  else if (idx === qz.selectedIdx) cls = 'bg-rose-50 border-rose-500 text-rose-900';
+                  else cls = 'bg-white/60 border-ivory-border text-ink-subtle opacity-60';
+                }
+
+                const content = q.mode === 'meaning'
+                  ? `<span class="text-sm font-bold">${escapeHtml(opt.zh)}</span>`
+                  : q.mode === 'listening'
+                    ? `<div class="flex items-center justify-between w-full gap-2">
+                         <div><span class="text-base font-extrabold">${escapeHtml(opt.word)}</span> <span class="text-xs italic opacity-75">${escapeHtml(opt.pos)}</span></div>
+                         <span class="text-xs opacity-85 truncate">${escapeHtml(opt.zh)}</span>
+                       </div>`
+                    : `<div class="flex items-center justify-between w-full gap-2">
+                         <span class="text-base font-extrabold">${escapeHtml(opt.word)}</span>
+                         <span class="text-xs italic opacity-75 truncate">${escapeHtml(opt.pos)}${qz.answered ? ' · ' + escapeHtml(opt.zh) : ''}</span>
+                       </div>`;
+
+                return `
+                  <button onclick="submitQuizAnswer(${idx})" ${qz.answered ? 'disabled' : ''}
+                    class="w-full min-h-[52px] px-3.5 py-2.5 rounded-2xl border text-left flex items-center gap-3 active:scale-[0.99] transition shadow-sm ${cls}">
+                    <span class="w-7 h-7 rounded-lg bg-ivory-deep text-xs font-extrabold flex items-center justify-center shrink-0">${['A', 'B', 'C', 'D'][idx]}</span>
+                    <div class="flex-1 min-w-0">${content}</div>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+
+            ${qz.answered ? `
+              <div class="rounded-2xl p-4 border ${qz.selectedIdx === q.correctIdx ? 'bg-emerald-50/80 border-emerald-200' : 'bg-rose-50/80 border-rose-200'} space-y-2.5">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-sm font-extrabold ${qz.selectedIdx === q.correctIdx ? 'text-emerald-700' : 'text-rose-700'}">
+                    ${qz.selectedIdx === q.correctIdx ? '✓ 答對！記憶等級提升' : '✗ 答錯，已記入錯題優先複習'}
+                  </span>
+                  <button onclick="speakText('${escapeJsStr(q.example.en)}', this)" class="px-2.5 py-1 rounded-lg bg-white border border-ivory-border text-xs font-bold text-oxford">🔊 唸例句</button>
+                </div>
+                <div class="bg-white rounded-xl p-3 border border-ivory-border space-y-1 text-xs">
+                  <p class="font-extrabold text-ink">${escapeHtml(target.word)} <span class="font-mono font-normal text-ink-muted">${escapeHtml(target.ipa)}</span> — ${escapeHtml(target.zh)}</p>
+                  <p class="text-ink"><span class="font-bold text-oxford">搭配：</span>${highlightWord(q.collocation.en, target.word)}（${escapeHtml(q.collocation.zh)}）</p>
+                  <p class="text-ink leading-relaxed"><span class="font-bold text-ink-muted">例句：</span>${highlightWord(q.example.en, target.word)}</p>
+                  <p class="text-ink-muted">${escapeHtml(q.example.zh)}</p>
+                </div>
+                <button onclick="nextQuizQuestion()" class="w-full min-h-[46px] rounded-xl bg-oxford text-white text-sm font-extrabold active:scale-[0.98] transition">
+                  ${qz.currentIndex + 1 >= total ? '查看測驗報告' : '下一題 →'}
+                </button>
+              </div>
+            ` : ''}
+          </div>
+        `;
+        return;
+      }
+
+      // ---------- PHASE 3: SUMMARY ----------
+      const total = qz.results.length;
+      const correctCount = qz.results.filter(r => r.correct).length;
+      const acc = total ? Math.round((correctCount / total) * 100) : 0;
+      const missed = qz.results.filter(r => !r.correct);
+
+      container.innerHTML = `
+        <div class="space-y-4">
+          <div class="bg-white rounded-3xl p-6 border border-ivory-border shadow-card text-center space-y-3">
+            <div class="w-20 h-20 rounded-full mx-auto flex items-center justify-center border-4 ${acc >= 80 ? 'border-emerald-500 bg-emerald-50 text-emerald-700' : acc >= 50 ? 'border-amber-500 bg-amber-50 text-amber-700' : 'border-rose-500 bg-rose-50 text-rose-700'}">
+              <span class="text-2xl font-extrabold">${acc}%</span>
+            </div>
+            <div>
+              <h2 class="text-lg font-extrabold text-ink">${acc === 100 ? '滿分全對！太強了！' : acc >= 80 ? '表現優異！穩步精熟中' : '已完成測驗，錯題已標記強化'}</h2>
+              <p class="text-xs text-ink-muted mt-1">共 ${total} 題，答對 ${correctCount} 題，錯題 ${missed.length} 題</p>
+            </div>
+            <div class="grid ${missed.length > 0 ? 'grid-cols-2' : 'grid-cols-1'} gap-2.5 pt-2">
+              ${missed.length > 0 ? `<button onclick="retryMistakesQuiz()" class="min-h-[46px] rounded-xl bg-oxford text-white text-xs font-extrabold active:scale-95 transition">🎯 只測錯題 (${missed.length})</button>` : ''}
+              <button onclick="setQuizOption('phase', 'setup')" class="min-h-[46px] rounded-xl ${missed.length > 0 ? 'bg-ivory-deep text-ink' : 'bg-oxford text-white'} text-xs font-extrabold active:scale-95 transition">返回測驗設定</button>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl p-4 border border-ivory-border shadow-card space-y-2">
+            <h3 class="text-xs font-extrabold uppercase tracking-wider text-ink-muted">本輪逐題回顧（點擊發音）</h3>
+            ${qz.results.map(res => {
+              const w = getWordById(res.wordId);
+              if (!w) return '';
+              return `
+                <button onclick="speakText('${escapeJsStr(w.word)}', this)" class="w-full text-left flex items-center justify-between gap-2 p-2.5 rounded-xl bg-ivory hover:bg-oxford-light/40 transition">
+                  <div class="min-w-0">
+                    <p class="text-sm font-bold text-ink">${escapeHtml(w.word)} <span class="text-xs font-normal text-ink-muted">${escapeHtml(w.zh)}</span></p>
+                  </div>
+                  <span class="px-2 py-0.5 rounded-full text-[11px] font-bold shrink-0 ${res.correct ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}">
+                    ${res.correct ? '✓ 強化' : '✗ 錯題'}
+                  </span>
+                </button>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    /***************************************************************************
+     * 11. TAB 4: LEARNING CURVE & ANALYTICS DASHBOARD
+     ***************************************************************************/
+    function computeUpcoming7DaysWorkload() {
+      const words = getAllWords();
+      const now = Date.now();
+      const startOfToday = new Date();
+      startOfToday.setHours(0, 0, 0, 0);
+      const todayMs = startOfToday.getTime();
+
+      const buckets = [];
+      for (let i = 0; i < 7; i++) {
+        const d = new Date(todayMs + i * DAY_MS);
+        const label = i === 0 ? '今日' : `${d.getMonth() + 1}/${d.getDate()}`;
+        buckets.push({ dayIndex: i, label, count: 0 });
+      }
+
+      words.forEach(w => {
+        const s = getSRS(w.id);
+        if (s.reps === 0 || !s.nextReview) return;
+        if (s.nextReview <= now || s.nextReview < todayMs + DAY_MS) {
+          buckets[0].count++;
+        } else {
+          const diffDays = Math.floor((s.nextReview - todayMs) / DAY_MS);
+          if (diffDays >= 1 && diffDays < 7) {
+            buckets[diffDays].count++;
+          }
+        }
+      });
+      return buckets;
+    }
+
+    /** Compute real calculated user retention across review stages (Day 0, 1, 3, 7, 14, 30) */
+    function computeStageRetentionMarkers() {
+      const learned = getAllWords().filter(w => getSRS(w.id).reps > 0);
+      if (!learned.length) return [];
+
+      // Map user words into nearest review stage buckets: 0, 1, 3, 7, 14, 30
+      const stageDefs = [
+        { day: 0, test: s => s.level < 0.8 },
+        { day: 1, test: s => s.level >= 0.8 && s.level < 1.8 },
+        { day: 3, test: s => s.level >= 1.8 && s.level < 2.8 },
+        { day: 7, test: s => s.level >= 2.8 && s.level < 3.8 },
+        { day: 14, test: s => s.level >= 3.8 && s.level < 4.6 },
+        { day: 30, test: s => s.level >= 4.6 }
+      ];
+
+      const markers = [];
+      stageDefs.forEach(st => {
+        const bucket = learned.filter(w => st.test(getSRS(w.id)));
+        if (bucket.length > 0) {
+          const avgRet = Math.round(bucket.reduce((acc, w) => acc + getWordRetention(w.id), 0) / bucket.length);
+          markers.push({ day: st.day, retention: avgRet, count: bucket.length });
+        }
+      });
+      return markers;
+    }
+
+    function renderCurveTab(container) {
+      const allWords = getAllWords();
+      const total = allWords.length;
+      const learned = allWords.filter(w => getSRS(w.id).reps > 0);
+      const mastered = allWords.filter(w => getSRS(w.id).level >= 4).length;
+      const avgRetention = learned.length
+        ? Math.round(learned.reduce((acc, w) => acc + getWordRetention(w.id), 0) / learned.length)
+        : 0;
+
+      const workload = computeUpcoming7DaysWorkload();
+      const maxLoad = Math.max(4, ...workload.map(b => b.count));
+
+      const topicStats = TOPICS_META.map(t => {
+        const tw = allWords.filter(w => w.topic === t.key);
+        const m = tw.filter(w => getSRS(w.id).level >= 4).length;
+        const pct = tw.length ? Math.round((m / tw.length) * 100) : 0;
+        return { ...t, count: tw.length, mastered: m, pct };
+      });
+
+      container.innerHTML = `
+        <div class="space-y-4">
+          <!-- 4 KPI Summary Cards -->
+          <div class="grid grid-cols-2 gap-2.5">
+            <div class="bg-white rounded-2xl p-3.5 border border-ivory-border shadow-card">
+              <p class="text-[11px] font-bold text-ink-muted">總字庫數</p>
+              <p class="text-2xl font-extrabold text-ink mt-1">${total} <span class="text-xs font-semibold text-ink-subtle">字</span></p>
+            </div>
+            <div class="bg-white rounded-2xl p-3.5 border border-ivory-border shadow-card">
+              <p class="text-[11px] font-bold text-ink-muted">已學習數</p>
+              <p class="text-2xl font-extrabold text-sky-600 mt-1">${learned.length} <span class="text-xs font-semibold text-ink-subtle">/ ${total}</span></p>
+            </div>
+            <div class="bg-white rounded-2xl p-3.5 border border-ivory-border shadow-card">
+              <p class="text-[11px] font-bold text-ink-muted">已精熟數 (Lv.4+)</p>
+              <p class="text-2xl font-extrabold text-emerald-600 mt-1">${mastered} <span class="text-xs font-semibold text-ink-subtle">字</span></p>
+            </div>
+            <div class="bg-white rounded-2xl p-3.5 border border-ivory-border shadow-card">
+              <p class="text-[11px] font-bold text-ink-muted">平均記憶留存率</p>
+              <p class="text-2xl font-extrabold text-oxford mt-1">${learned.length ? avgRetention + '%' : '--'}</p>
+            </div>
+          </div>
+
+          <!-- Ebbinghaus Natural Forgetting vs SRS Retention Curve -->
+          <div class="bg-white rounded-2xl p-4 border border-ivory-border shadow-card space-y-3">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <h2 class="text-sm font-extrabold text-ink">艾賓浩斯遺忘 vs. 間隔複習留存曲線</h2>
+                <p class="text-[11px] text-ink-muted mt-0.5">涵蓋 Day 0、1、3、7、14、30 各複習階段實際記憶留存率</p>
+              </div>
+              ${learned.length === 0 ? `<button onclick="simulateDemoData()" class="px-2.5 py-1 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold shrink-0">✨ 模擬曲線</button>` : ''}
+            </div>
+
+            <div id="curve-canvas-wrap" class="w-full h-[225px] relative">
+              <canvas id="ebbinghaus-canvas" class="w-full h-full block"></canvas>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-[11px] text-ink-muted pt-1.5 border-t border-ivory-deep">
+              <span class="flex items-center gap-1.5"><span class="inline-block w-4 h-0 border-t-2 border-dashed border-slate-400"></span>自然遺忘曲線</span>
+              <span class="flex items-center gap-1.5"><span class="inline-block w-4 h-0.5 bg-oxford rounded"></span>間隔複習曲線</span>
+              <span class="flex items-center gap-1.5"><span class="inline-block w-2.5 h-2.5 rounded-full bg-emerald-500"></span>您的各階段實測留存</span>
+            </div>
+          </div>
+
+          <!-- 7-Day Upcoming Review Workload Bar Chart -->
+          <div class="bg-white rounded-2xl p-4 border border-ivory-border shadow-card space-y-3">
+            <div class="flex items-center justify-between">
+              <div>
+                <h3 class="text-sm font-extrabold text-ink">未來 7 天待複習工作量</h3>
+                <p class="text-[11px] text-ink-muted">提前掌握每日複習負載，輕鬆維持不遺忘</p>
+              </div>
+              <span class="text-xs font-bold text-oxford">共 ${workload.reduce((a, b) => a + b.count, 0)} 次</span>
+            </div>
+            <div class="grid grid-cols-7 gap-2 items-end h-[120px] pt-4 px-1">
+              ${workload.map((b, idx) => {
+                const hPct = b.count > 0 ? Math.max(14, Math.round((b.count / maxLoad) * 100)) : 6;
+                return `
+                  <div class="flex flex-col items-center justify-end h-full gap-1">
+                    <span class="text-[10px] font-extrabold ${b.count > 0 ? (idx === 0 ? 'text-oxford' : 'text-ink') : 'text-ink-subtle'}">${b.count}</span>
+                    <div class="w-full flex-1 flex items-end">
+                      <div class="w-full rounded-t-lg transition-all duration-500 ${idx === 0 && b.count > 0 ? 'bg-oxford' : b.count > 0 ? 'bg-amber-400' : 'bg-ivory-deep'}" style="height:${hPct}%"></div>
+                    </div>
+                    <span class="text-[10px] font-semibold ${idx === 0 ? 'text-oxford font-bold' : 'text-ink-muted'}">${b.label}</span>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+
+          <!-- 18-Topic Mastery Progress List -->
+          <div class="bg-white rounded-2xl p-4 border border-ivory-border shadow-card space-y-3">
+            <h3 class="text-sm font-extrabold text-ink">18 大主題字量與精熟度</h3>
+            <div class="space-y-2.5">
+              ${topicStats.map(t => `
+                <div onclick="openTopicDetail('${escapeJsStr(t.key)}'); switchTab('topics')" class="cursor-pointer group">
+                  <div class="flex items-center justify-between text-xs mb-1 gap-2">
+                    <span class="font-bold text-ink group-hover:text-oxford transition truncate">${t.icon} ${escapeHtml(t.key)} <span class="text-ink-subtle font-normal">(${t.count} 字)</span></span>
+                    <span class="font-extrabold shrink-0 ${t.pct >= 80 ? 'text-emerald-600' : 'text-ink-muted'}">${t.mastered}/${t.count} (${t.pct}%)</span>
+                  </div>
+                  <div class="w-full h-2 bg-ivory-deep rounded-full overflow-hidden">
+                    <div class="h-full ${t.pct >= 80 ? 'bg-emerald-500' : t.pct > 0 ? 'bg-oxford' : 'bg-slate-300'} rounded-full transition-all duration-500" style="width:${t.pct}%"></div>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+
+      requestAnimationFrame(() => drawEbbinghausChart());
+    }
+
+    /** Draw responsive Retina Canvas Ebbinghaus Curve with Stage Markers (Day 0, 1, 3, 7, 14, 30) */
+    function drawEbbinghausChart() {
+      const canvas = document.getElementById('ebbinghaus-canvas');
+      const wrap = document.getElementById('curve-canvas-wrap');
+      if (!canvas || !wrap) return;
+
+      const dpr = window.devicePixelRatio || 1;
+      const width = wrap.clientWidth;
+      const height = wrap.clientHeight;
+      if (!width || !height) return;
+
+      canvas.width = Math.round(width * dpr);
+      canvas.height = Math.round(height * dpr);
+      const ctx = canvas.getContext('2d');
+      ctx.scale(dpr, dpr);
+
+      const pad = { top: 20, right: 16, bottom: 28, left: 36 };
+      const plotW = width - pad.left - pad.right;
+      const plotH = height - pad.top - pad.bottom;
+
+      // Non-linear stage mapping for crisp readability at Day 0, 1, 3, 7, 14, 30
+      const stages = [0, 1, 3, 7, 14, 30];
+      const dayToX = day => {
+        if (day <= 0) return pad.left;
+        if (day >= 30) return pad.left + plotW;
+        for (let i = 0; i < stages.length - 1; i++) {
+          const d0 = stages[i], d1 = stages[i + 1];
+          if (day >= d0 && day <= d1) {
+            const frac = (day - d0) / (d1 - d0);
+            return pad.left + ((i + frac) / (stages.length - 1)) * plotW;
+          }
+        }
+        return pad.left + plotW;
+      };
+      const yPos = pct => pad.top + ((100 - pct) / 100) * plotH;
+
+      ctx.clearRect(0, 0, width, height);
+
+      // Horizontal Gridlines
+      ctx.font = '10px Inter, sans-serif';
+      ctx.textAlign = 'right';
+      ctx.textBaseline = 'middle';
+      [0, 25, 50, 75, 100].forEach(val => {
+        const y = yPos(val);
+        ctx.strokeStyle = '#EFEBE2';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(pad.left, y);
+        ctx.lineTo(width - pad.right, y);
+        ctx.stroke();
+        ctx.fillStyle = '#94A3B8';
+        ctx.fillText(`${val}%`, pad.left - 6, y);
+      });
+
+      // Vertical Stage Ticks (Day 0, 1, 3, 7, 14, 30)
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'top';
+      stages.forEach(d => {
+        const x = dayToX(d);
+        ctx.strokeStyle = '#F4F0E8';
+        ctx.beginPath();
+        ctx.moveTo(x, pad.top);
+        ctx.lineTo(x, pad.top + plotH);
+        ctx.stroke();
+        ctx.fillStyle = '#64748B';
+        ctx.fillText(d === 0 ? 'Day 0' : `${d}天`, x, pad.top + plotH + 8);
+      });
+
+      // 1. Natural Forgetting Curve (Dashed Gray)
+      ctx.save();
+      ctx.strokeStyle = '#94A3B8';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([5, 4]);
+      ctx.beginPath();
+      for (let i = 0; i <= 100; i++) {
+        const idxFrac = (i / 100) * (stages.length - 1);
+        const sIdx = Math.min(stages.length - 2, Math.floor(idxFrac));
+        const day = stages[sIdx] + (idxFrac - sIdx) * (stages[sIdx + 1] - stages[sIdx]);
+        const r = 100 * Math.exp(-day / 2.6);
+        const x = dayToX(day);
+        const y = yPos(r);
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+      ctx.restore();
+
+      // 2. Spaced Repetition Retention Curve (Solid Oxford Red)
+      const srsSegs = [
+        { start: 0, end: 1, stab: 2.6 },
+        { start: 1, end: 3, stab: 6.5 },
+        { start: 3, end: 7, stab: 16.0 },
+        { start: 7, end: 14, stab: 34.0 },
+        { start: 14, end: 30, stab: 82.0 }
+      ];
+
+      // Subtle fill under SRS curve
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(dayToX(0), yPos(0));
+      srsSegs.forEach(seg => {
+        for (let step = 0; step <= 16; step++) {
+          const day = seg.start + (step / 16) * (seg.end - seg.start);
+          const r = 100 * Math.exp(-(day - seg.start) / seg.stab);
+          ctx.lineTo(dayToX(day), yPos(r));
+        }
+        if (seg.end < 30) ctx.lineTo(dayToX(seg.end), yPos(100));
+      });
+      ctx.lineTo(dayToX(30), yPos(0));
+      ctx.closePath();
+      const fillG = ctx.createLinearGradient(0, pad.top, 0, pad.top + plotH);
+      fillG.addColorStop(0, 'rgba(200, 16, 46, 0.14)');
+      fillG.addColorStop(1, 'rgba(200, 16, 46, 0.01)');
+      ctx.fillStyle = fillG;
+      ctx.fill();
+      ctx.restore();
+
+      // Solid Oxford Red SRS line
+      ctx.save();
+      ctx.strokeStyle = '#C8102E';
+      ctx.lineWidth = 2.5;
+      ctx.lineJoin = 'round';
+      ctx.beginPath();
+      srsSegs.forEach((seg, idx) => {
+        for (let step = 0; step <= 16; step++) {
+          const day = seg.start + (step / 16) * (seg.end - seg.start);
+          const r = 100 * Math.exp(-(day - seg.start) / seg.stab);
+          const x = dayToX(day);
+          const y = yPos(r);
+          if (idx === 0 && step === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        if (seg.end < 30) ctx.lineTo(dayToX(seg.end), yPos(100));
+      });
+      ctx.stroke();
+      ctx.restore();
+
+      // 3. Plot User's Real Calculated Retention Markers across Review Stages
+      const userMarkers = computeStageRetentionMarkers();
+      if (userMarkers.length > 0) {
+        // Connect markers subtly
+        if (userMarkers.length > 1) {
+          ctx.save();
+          ctx.strokeStyle = 'rgba(16, 185, 129, 0.55)';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          userMarkers.forEach((m, idx) => {
+            const x = dayToX(m.day), y = yPos(m.retention);
+            if (idx === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          });
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        userMarkers.forEach(m => {
+          const x = dayToX(m.day);
+          const y = yPos(m.retention);
+          ctx.beginPath();
+          ctx.arc(x, y, 7, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(16, 185, 129, 0.22)';
+          ctx.fill();
+
+          ctx.beginPath();
+          ctx.arc(x, y, 4.5, 0, Math.PI * 2);
+          ctx.fillStyle = '#10B981';
+          ctx.fill();
+          ctx.strokeStyle = '#FFFFFF';
+          ctx.lineWidth = 1.8;
+          ctx.stroke();
+
+          ctx.font = 'bold 9px Inter, sans-serif';
+          ctx.fillStyle = '#065F46';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'bottom';
+          ctx.fillText(`${m.retention}%`, x, Math.max(pad.top + 10, y - 7));
+        });
+      }
+    }
+
+    window.addEventListener('resize', () => {
+      if (appState.activeTab === 'curve') drawEbbinghausChart();
+    });
+
+    /***************************************************************************
+     * 12. TAB 5: 擴充 / 管理 (RAW LIST AI ENRICHER + JSON BACKUP + DEMO)
+     ***************************************************************************/
+    function renderExpandTab(container) {
+      const re = appState.rawEnricher;
+      const expandedCount = appState.expandedWords.length;
+      const totalCount = getAllWords().length;
+
+      container.innerHTML = `
+        <div class="space-y-4">
+          <!-- Hero Summary -->
+          <div class="bg-white rounded-2xl p-4 border border-ivory-border shadow-card">
+            <p class="text-[10px] font-extrabold uppercase tracking-wider text-oxford">AI Bulk Enricher & Backup</p>
+            <h2 class="text-lg font-extrabold text-ink mt-0.5">字庫無限擴充與資料備份</h2>
+            <p class="text-xs text-ink-muted mt-1">目前共 <strong class="text-ink">${totalCount}</strong> 字（內建 144 字 + AI 擴充 / 補完 <strong class="text-oxford">${expandedCount}</strong> 字），全部自動儲存在本機瀏覽器。</p>
+          </div>
+
+          <!-- 📋 RAW OXFORD WORD LIST -> AI AUTO-ENRICHER -->
+          <div class="bg-white rounded-2xl p-4 border-2 border-oxford/25 shadow-card space-y-3">
+            <div>
+              <h3 class="text-sm font-extrabold text-oxford">📋 貼上牛津單字清單 → AI 自動補完</h3>
+              <p class="text-xs text-ink-muted mt-0.5 leading-relaxed">
+                直接從牛津字典 App 複製單字貼進來（每行一個或逗號分隔，單次最多 40 字），AI 自動補上詞性、CEFR、IPA 音標、繁中釋義、3 組 Collocation 與 2 句雙語例句！
+              </p>
+            </div>
+
+            <div>
+              <label class="block text-[11px] font-bold text-ink mb-1">匯入目標主題</label>
+              <select id="raw-word-topic-select" onchange="appState.rawEnricher.topic = this.value" ${re.loading ? 'disabled' : ''}
+                class="w-full h-10 px-3 rounded-xl bg-ivory border border-ivory-border text-xs font-bold text-ink">
+                ${TOPICS_META.map(t => `<option value="${escapeHtml(t.key)}" ${re.topic === t.key ? 'selected' : ''}>${t.icon} ${escapeHtml(t.key)} (${escapeHtml(t.zh)})</option>`).join('')}
+              </select>
+            </div>
+
+            <div>
+              <label class="block text-[11px] font-bold text-ink mb-1">貼上英文單字清單（最多 40 字）</label>
+              <textarea id="raw-word-list-input" rows="5" ${re.loading ? 'disabled' : ''}
+                oninput="appState.rawEnricher.text = this.value"
+                placeholder="例如：\nresilient\nambiguous\ncommute\nprocrastinate\nversatile"
+                class="w-full p-3 rounded-xl bg-ivory border border-ivory-border text-sm font-mono text-ink focus:outline-none focus:ring-2 focus:ring-oxford/30">${escapeHtml(re.text)}</textarea>
+            </div>
+
+            ${re.errorMsg ? `<div class="p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-xs font-semibold text-rose-700">${escapeHtml(re.errorMsg)}</div>` : ''}
+
+            ${re.lastAddedCount > 0 && !re.loading ? `
+              <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-between gap-2">
+                <span class="text-xs font-bold text-emerald-800">✓ 已成功補完 ${re.lastAddedCount} 字至「${escapeHtml(re.lastTopic)}」</span>
+                <button onclick="openTopicDetail('${escapeJsStr(re.lastTopic)}'); switchTab('topics')" class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-[11px] font-bold shrink-0">前往查看 →</button>
+              </div>
+            ` : ''}
+
+            <button onclick="triggerRawListEnrich()" ${re.loading ? 'disabled' : ''}
+              class="w-full min-h-[48px] rounded-xl ${re.loading ? 'bg-oxford/70 cursor-wait' : 'bg-oxford hover:bg-oxford-dark active:scale-[0.98]'} text-white text-xs font-extrabold shadow-md flex items-center justify-center gap-2 transition">
+              ${re.loading
+                ? `<svg class="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path></svg><span>${escapeHtml(re.statusMsg)}</span>`
+                : `<span>✨ AI 自動生成音標 / Collocation / 例句並匯入</span>`
+              }
+            </button>
+          </div>
+
+          <!-- JSON Export & Import Backup -->
+          <div class="bg-white rounded-2xl p-4 border border-ivory-border shadow-card space-y-3">
+            <div>
+              <h3 class="text-sm font-extrabold text-ink">💾 字庫與學習進度備份 / 還原</h3>
+              <p class="text-xs text-ink-muted mt-0.5">完整匯出所有 AI 擴充字庫、SM-2 記憶曲線與錯題紀錄，換裝置也不遺失。</p>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <button onclick="downloadBackupJson()" class="min-h-[44px] rounded-xl bg-ink text-white text-xs font-bold active:scale-95 transition">⬇ 下載 JSON 備份</button>
+              <button onclick="copyBackupJson()" class="min-h-[44px] rounded-xl bg-ivory-deep text-ink text-xs font-bold active:scale-95 transition">📋 複製備份文字</button>
+            </div>
+            <div class="pt-2 border-t border-ivory-deep space-y-2">
+              <label class="block text-[11px] font-bold text-ink-muted">還原備份（上傳 .json 檔或貼上 JSON）</label>
+              <input type="file" accept=".json,application/json" onchange="handleRestoreFile(event)"
+                class="block w-full text-xs text-ink-muted file:mr-2.5 file:py-2 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-oxford-light file:text-oxford" />
+              <textarea id="restore-json-input" rows="2" placeholder="或直接貼上備份 JSON 內容..."
+                class="w-full p-2.5 rounded-xl bg-ivory border border-ivory-border text-xs font-mono"></textarea>
+              <button onclick="handleRestoreFromTextarea()" class="w-full min-h-[42px] rounded-xl bg-ivory-deep hover:bg-ivory-border text-ink text-xs font-extrabold transition">
+                還原進度與字庫
+              </button>
+            </div>
+          </div>
+
+          <!-- Demo Data Preview & Reset -->
+          <div class="bg-white rounded-2xl p-4 border border-ivory-border shadow-card space-y-2.5">
+            <h3 class="text-sm font-extrabold text-ink">📊 學習曲線體驗與重設</h3>
+            <p class="text-xs text-ink-muted">點擊「模擬學習紀錄」可立即預覽多階段遺忘曲線、7 天待複習工作量與錯題庫。</p>
+            <div class="grid grid-cols-2 gap-2 pt-1">
+              <button onclick="simulateDemoData()" class="min-h-[44px] rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-extrabold active:scale-95 transition">
+                ✨ 模擬學習紀錄
+              </button>
+              <button onclick="confirmResetProgress()" class="min-h-[44px] rounded-xl bg-rose-50 text-rose-700 border border-rose-200 text-xs font-extrabold active:scale-95 transition">
+                🗑 重設學習進度
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function buildBackupPayload() {
+      return JSON.stringify({
+        app: 'OxfordTopicVocab',
+        version: 2,
+        exportedAt: new Date().toISOString(),
+        settings: appState.settings,
+        expandedWords: appState.expandedWords,
+        srs: appState.srs,
+        dailyLogs: appState.dailyLogs
+      }, null, 2);
+    }
+
+    function downloadBackupJson() {
+      try {
+        const blob = new Blob([buildBackupPayload()], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `oxford-topicvocab-backup-${getDateKey()}.json`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        showToast('備份 JSON 檔案已開始下載');
+      } catch (e) {
+        showToast('下載失敗，請改點「複製備份文字」', 'error');
+      }
+    }
+
+    function copyBackupJson() {
+      copyTextToClipboard(buildBackupPayload(), '完整字庫與進度備份已複製！');
+    }
+
+    function applyRestoredBackup(rawText) {
+      try {
+        const data = JSON.parse(rawText);
+        if (!data || typeof data !== 'object') throw new Error('格式不符');
+        if (data.settings) appState.settings = { ...appState.settings, ...data.settings };
+        if (Array.isArray(data.expandedWords)) appState.expandedWords = data.expandedWords;
+        if (data.srs && typeof data.srs === 'object') appState.srs = data.srs;
+        if (data.dailyLogs && typeof data.dailyLogs === 'object') appState.dailyLogs = data.dailyLogs;
+        saveState();
+        updateHeaderAndBadges();
+        renderExpandTab(document.getElementById('main-content'));
+        showToast('已成功還原字庫與學習曲線！');
+      } catch (e) {
+        showToast('還原失敗：無效的 JSON 備份格式', 'error');
+      }
+    }
+
+    function handleRestoreFile(e) {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => applyRestoredBackup(reader.result);
+      reader.readAsText(file);
+    }
+
+    function handleRestoreFromTextarea() {
+      const el = document.getElementById('restore-json-input');
+      const txt = el ? el.value.trim() : '';
+      if (!txt) { showToast('請先貼上備份 JSON 文字', 'error'); return; }
+      applyRestoredBackup(txt);
+    }
+
+    function simulateDemoData() {
+      const words = getAllWords();
+      const now = Date.now();
+      appState.srs = {};
+
+      words.forEach((w, idx) => {
+        const mod = idx % 10;
+        if (mod === 0) {
+          // Stage 30d Mastered
+          appState.srs[w.id] = { level: 5, ease: 2.7, intervalDays: 30, lastReview: now - 3 * DAY_MS, nextReview: now + 27 * DAY_MS, reps: 6, correct: 6, wrong: 0 };
+        } else if (mod === 1 || mod === 2) {
+          // Stage 14d Mastered
+          appState.srs[w.id] = { level: 4, ease: 2.55, intervalDays: 14, lastReview: now - 2 * DAY_MS, nextReview: now + (2 + (idx % 5)) * DAY_MS, reps: 5, correct: 5, wrong: 0 };
+        } else if (mod === 3) {
+          // Stage 7d Reviewing
+          appState.srs[w.id] = { level: 3, ease: 2.45, intervalDays: 7, lastReview: now - 2.2 * DAY_MS, nextReview: now + (1 + (idx % 5)) * DAY_MS, reps: 4, correct: 3, wrong: 1 };
+        } else if (mod === 4) {
+          // Stage 3d Due / Upcoming
+          const due = idx % 2 === 0;
+          appState.srs[w.id] = { level: 2, ease: 2.3, intervalDays: 3, lastReview: now - (due ? 3.2 : 1.2) * DAY_MS, nextReview: due ? now - 3600 * 1000 : now + 2 * DAY_MS, reps: 3, correct: 2, wrong: 1 };
+        } else if (mod === 5) {
+          // Stage 1d Learning
+          appState.srs[w.id] = { level: 1, ease: 2.1, intervalDays: 1, lastReview: now - 1.2 * DAY_MS, nextReview: now - 1800 * 1000, reps: 2, correct: 1, wrong: 1 };
+        } else if (mod === 6 && idx < 70) {
+          // Stage 0d Mistake / Forgotten
+          appState.srs[w.id] = { level: 0, ease: 1.9, intervalDays: 0.007, lastReview: now - 3 * 3600 * 1000, nextReview: now - 600 * 1000, reps: 2, correct: 0, wrong: 2 };
+        }
+      });
+
+      appState.dailyLogs = {};
+      for (let i = 0; i < 7; i++) {
+        const d = new Date();
+        d.setDate(d.getDate() - i);
+        appState.dailyLogs[getDateKey(d)] = 10 + (i % 4) * 4;
+      }
+
+      saveState();
+      updateHeaderAndBadges();
+      showToast('✨ 已載入多階段模擬學習紀錄！');
+      switchTab('curve');
+    }
+
+    function confirmResetProgress() {
+      openConfirmModal(
+        '確定要重設學習進度？',
+        '這將清除所有單字的 SM-2 記憶曲線、待複習排程與錯題紀錄（您透過 AI 擴充與貼上匯入的單字會完整保留）。',
+        () => {
+          appState.srs = {};
+          appState.dailyLogs = {};
+          saveState();
+          updateHeaderAndBadges();
+          renderExpandTab(document.getElementById('main-content'));
+          showToast('學習進度已重設');
+        }
+      );
+    }
+
+    /***************************************************************************
+     * 13. BOOTSTRAP APPLICATION ON WINDOW LOAD
+     ***************************************************************************/
+    window.addEventListener('DOMContentLoaded', () => {
+      loadState();
+      updateHeaderAndBadges();
+      renderCurrentTab();
+    });
+  </script>
+</body>
+</html>
